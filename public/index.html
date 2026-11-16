@@ -8,10 +8,13 @@
 </head>
 
 <body>
+  <canvas id="bgCanvas" class="bg-canvas"></canvas>
+
   <header>
     <div class="logo">ZERO HOUR<small>BOMB SQUAD CONTROL ROOM</small></div>
     <div class="header-right">
       <span id="userLabel" class="user" hidden></span>
+      <button id="apiLogButton" class="ghost small" type="button" hidden>API LOG</button>
       <button id="soundButton" class="ghost small" type="button">SOUND ON</button>
       <button id="logoutButton" class="ghost small" type="button" hidden>LOG OUT</button>
     </div>
@@ -22,22 +25,40 @@
   <main>
     <!-- LOGIN / REGISTER -->
     <section id="authView" hidden>
-      <div class="card auth-card">
-        <h2>Operator Login</h2>
-        <div class="tabs">
-          <button type="button" id="tabLogin" class="active">LOG IN</button>
-          <button type="button" id="tabRegister">REGISTER</button>
+      <div class="auth-wrap">
+        <div class="hero">
+          <svg class="bomb-art" viewBox="0 0 140 140" aria-hidden="true">
+            <path d="M70 34 C 82 20, 96 22, 104 10" fill="none" stroke="#ffb000" stroke-width="3"/>
+            <circle class="spark" cx="105" cy="9" r="5" fill="#ff2d2d"/>
+            <circle cx="70" cy="84" r="46" fill="#1a1c20" stroke="#4a5058" stroke-width="3"/>
+            <rect x="42" y="66" width="56" height="22" rx="3" fill="#050505" stroke="#ffb000" stroke-width="2"/>
+            <text x="70" y="83" text-anchor="middle" font-family="monospace" font-size="15"
+                  font-weight="bold" fill="#ff2d2d">00:10</text>
+            <path d="M34 100 Q70 118 106 100" fill="none" stroke="#c62020" stroke-width="4"/>
+            <path d="M38 108 Q70 128 102 108" fill="none" stroke="#1f64c9" stroke-width="4"/>
+            <path d="M46 114 Q70 134 94 114" fill="none" stroke="#1f9d4c" stroke-width="4"/>
+          </svg>
+          <h1 class="hero-title">ZERO HOUR</h1>
+          <p class="hero-tag">Find it. Scan it. Cut the right wire.</p>
         </div>
-        <form id="authForm">
-          <label for="username">CODENAME</label>
-          <input id="username" type="text" autocomplete="username" maxlength="20" required>
-          <label for="password">PASSWORD</label>
-          <input id="password" type="password" autocomplete="current-password"
-                 minlength="8" maxlength="72" required>
-          <p class="hint" id="authHint"></p>
-          <button id="authSubmit" type="submit">LOG IN</button>
-        </form>
-        <div id="authMessage" role="status" aria-live="polite"></div>
+
+        <div class="card auth-card">
+          <h2>Operator Login</h2>
+          <div class="tabs">
+            <button type="button" id="tabLogin" class="active">LOG IN</button>
+            <button type="button" id="tabRegister">REGISTER</button>
+          </div>
+          <form id="authForm">
+            <label for="username">CODENAME</label>
+            <input id="username" type="text" autocomplete="username" maxlength="20" required>
+            <label for="password">PASSWORD</label>
+            <input id="password" type="password" autocomplete="current-password"
+                   minlength="8" maxlength="72" required>
+            <p class="hint" id="authHint"></p>
+            <button id="authSubmit" type="submit">LOG IN</button>
+          </form>
+          <div id="authMessage" role="status" aria-live="polite"></div>
+        </div>
       </div>
     </section>
 
@@ -53,8 +74,8 @@
           <div class="canvas-wrap">
             <canvas id="gameCanvas" width="800" height="520"></canvas>
             <div id="toast" class="toast" hidden></div>
+            <button id="interactBtn" type="button" hidden>DEFUSE (E)</button>
           </div>
-          <button id="interactBtn" type="button" hidden>DEFUSE (E)</button>
         </section>
 
         <aside class="side">
@@ -89,20 +110,13 @@
           </div>
 
           <div class="card">
-            <h2>Rules</h2>
-            <p class="small-text">
-              Find each bomb, press <b>E</b>, scan it, and cut the right wire.
-              A wrong cut costs <b>10 s</b> and <b>20% battery</b>.
-              Defuse every bomb before the countdown ends.
-            </p>
-          </div>
-
-          <div class="card">
-            <h2>Network Log</h2>
-            <p class="small-text">Calls from this server to the external puzzle service.</p>
-            <div class="netlog" id="netlog">
-              <p class="log-empty" id="netlogEmpty">Waiting for traffic...</p>
-            </div>
+            <h2>Operator Dossier</h2>
+            <div class="rank-title" id="rankText">-</div>
+            <div class="bar"><div id="rankBarFill"></div></div>
+            <div class="label rank-next" id="rankNext">-</div>
+            <div class="row"><span class="label">STARS</span><span id="starsText">0 / 0</span></div>
+            <div class="row"><span class="label">MISSIONS WON</span><span id="wonText">0 / 0</span></div>
+            <div class="row"><span class="label">BEST SCORE</span><span id="bestText">0</span></div>
           </div>
         </aside>
 
@@ -110,13 +124,25 @@
     </div>
   </main>
 
-  <!-- MISSION BRIEFING / RESULT -->
+  <!-- API LOG (opened from the header button) -->
+  <div id="apiLogPanel" class="apilog" hidden>
+    <div class="apilog-head">
+      <span>NETWORK LOG: EXTERNAL API CALLS</span>
+      <button id="apiLogClose" class="ghost small" type="button">CLOSE</button>
+    </div>
+    <div class="netlog" id="netlog">
+      <p class="log-empty" id="netlogEmpty">Waiting for traffic...</p>
+    </div>
+  </div>
+
+  <!-- LEVEL SELECT / BRIEFING / RESULT -->
   <div id="overlay" class="overlay" hidden>
     <div class="overlay-box" id="overlayBox">
       <div class="overlay-tag" id="overlayTag">BRIEFING</div>
       <h2 class="overlay-title" id="overlayTitle">MISSION</h2>
       <p id="overlayText" class="overlay-text"></p>
       <div id="overlayStats" class="overlay-stats" hidden></div>
+      <div id="overlayLevels" class="levels" hidden></div>
       <button id="overlayButton" type="button">START MISSION</button>
     </div>
   </div>
@@ -135,6 +161,10 @@
         <p id="panelLoading">SCANNING...</p>
       </div>
       <div id="wires" class="wires"></div>
+      <form id="numberForm" class="numform" hidden>
+        <input id="numberInput" type="number" min="0" step="1" placeholder="ENTER CODE" required disabled>
+        <button id="numberSubmit" type="submit" disabled>ENTER</button>
+      </form>
       <p id="panelMsg" class="panel-msg"></p>
       <button id="panelLeave" class="ghost" type="button">LEAVE PANEL (ESC)</button>
     </div>
@@ -143,5 +173,7 @@
   <script src="/js/sound.js"></script>
   <script src="/js/game.js"></script>
   <script src="/js/app.js"></script>
+  <script src="/js/loginbg.js"></script>
+  <script src="/js/apilog.js"></script>
 </body>
 </html>
