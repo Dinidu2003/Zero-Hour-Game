@@ -1,0 +1,135 @@
+/*
+ * Tests for the ZERO HOUR rules. The puzzle service is replaced with a
+ * fake (the correct wire is always 1), so no network is used.
+ * Written with Claude assistance; reviewed by me.
+ */
+
+process.env.DB_PATH = ":memory:";
+process.env.BCRYPT_ROUNDS = "4";
+
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+
+const puzzleService = require("../src/services/PuzzleService");
+let counter = 0;
+let timing = () => ({ startedAt: Date.now(), limitMs: 30000 });
+puzzleService.createPuzzle = async () => ({ puzzleId: `fake-${counter++}` });
+puzzleService.checkAnswer = (id, answer) => ({ found: true, correct: answer === 1 });
+puzzleService.exists = () => true;
+puzzleService.getTiming = (id) => timing(id);
+puzzleService.discard = () => {};
+
+const missionService = require("../src/services/MissionService");
+const users = require("../src/repositories/userRepository");
+const { EVENTS, subscribe } = require("../src/events/eventBus");
+
+let nextUser = 0;
+function newMission() {
+  const player = users.create(`bomber${nextUser++}`, "not-a-real-hash");
+  return { player, mission: missionService.startMission(player.id, 1) };
+}
+
+// Open a bomb's panel, then cut a wire.
+async function cut(mission, bombId, wire) {
+  await missionService.openBomb(mission, bombId);
+  return missionService.defuse(mission, bombId, wire);
+}
+
+test("a correct cut defuses the bomb and announces it", async () => {
+  const seen = [];
+  subscribe(EVENTS.BOMB_DEFUSED, (payload) => seen.push(payload));
+
+  const { mission } = newMission();
+  const result = await cut(mission, "A", 1);
+
+  assert.equal(result.bombDefused, true);
+  assert.deepEqual(mission.defused, ["A"]);
+  assert.equal(mission.status, "active");
+  assert.ok(seen.some((e) => e.missionId === mission.id && e.bomb === "A"));
+});
+
+test("a wrong cut costs 10 seconds and 20 battery", async () => {
+  const { mission } = newMission();
+  const result = await cut(mission, "A", 2);
+
+  assert.equal(result.correct, false);
+  assert.equal(mission.penaltyMs, 10000);
+  assert.equal(mission.battery, 80);
+  assert.equal(mission.status, "active");
+});
+
+test("defusing every bomb completes the mission with a score and stars", async () => {
+  const { mission } = newMission();
+  await cut(mission, "A", 1);
+  await cut(mission, "B", 1);
+
+  assert.equal(mission.status, "completed");
+  assert.ok(mission.score > 0);
+  assert.ok(mission.stars >= 1 && mission.stars <= 3);
+});
+
+test("five failed cuts drain the battery and fail the mission", async () => {
+  const { mission } = newMission();
+  for (let i = 0; i < 5; i++) await cut(mission, "A", 2);
+
+  assert.equal(mission.battery, 0);
+  assert.equal(mission.status, "failed");
+});
+
+test("running out of time fails the mission", () => {
+  const { player, mission } = newMission();
+  mission.startedAt = Date.now() - 10 * 60 * 1000;
+  missionService.refresh(mission);
+
+  assert.equal(mission.status, "failed");
+  assert.equal(missionService.getCurrent(player.id).status, "failed");
+});
+
+test("a cut is rejected until the panel has been opened", () => {
+  const { mission } = newMission();
+  const result = missionService.defuse(mission, "A", 1);
+  assert.ok(result.rejected);
+  assert.deepEqual(mission.defused, []);
+});
+
+test("unknown and already defused bombs cannot be opened", async () => {
+  const { mission } = newMission();
+  assert.ok((await missionService.openBomb(mission, "Z")).rejected);
+
+  await cut(mission, "A", 1);
+  assert.ok((await missionService.openBomb(mission, "A")).rejected);
+});
+
+test("a finished mission rejects further actions", async () => {
+  const { mission } = newMission();
+  await cut(mission, "A", 1);
+  await cut(mission, "B", 1);
+
+  assert.ok((await missionService.openBomb(mission, "A")).rejected);
+  assert.ok(missionService.defuse(mission, "A", 1).rejected);
+});
+
+test("progress is saved in the database", async () => {
+  const { player, mission } = newMission();
+  await cut(mission, "A", 1);
+  await cut(mission, "B", 2);
+
+  const reloaded = missionService.getCurrent(player.id);
+  assert.deepEqual(reloaded.defused, ["A"]);
+  assert.equal(reloaded.battery, 80);
+  assert.equal(reloaded.penaltyMs, 10000);
+});
+
+test("a panel that ran out of time counts as a failed cut", async () => {
+  const { mission } = newMission();
+  const original = timing;
+  timing = () => ({ startedAt: Date.now() - 60000, limitMs: 30000 });
+  try {
+    const result = await cut(mission, "A", 1); // 1 is correct, but too late
+    assert.equal(result.timedOut, true);
+    assert.equal(mission.battery, 80);
+    assert.deepEqual(mission.defused, []);
+  } finally {
+    timing = original;
+  }
+});

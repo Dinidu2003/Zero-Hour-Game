@@ -12,6 +12,7 @@ require("./db/database"); // opens the database and creates the tables
 const authRoutes = require("./routes/authRoutes");
 const puzzleRoutes = require("./routes/puzzleRoutes");
 const netlogRoutes = require("./routes/netlogRoutes");
+const missionRoutes = require("./routes/missionRoutes");
 const requireLogin = require("./middleware/requireLogin");
 const {
   loginLimiter,
@@ -80,6 +81,7 @@ function createApp() {
   app.use("/api", requireLogin);
   app.use("/api", puzzleRoutes);
   app.use("/api", netlogRoutes);
+  app.use("/api", missionRoutes);
 
   return app;
 }
