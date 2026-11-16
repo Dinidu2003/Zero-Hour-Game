@@ -1,6 +1,5 @@
 /*
  * Assembles the Express application. Contains no game logic.
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");
@@ -20,6 +19,8 @@ const {
   apiLimiter
 } = require("./middleware/rateLimiters");
 const puzzleService = require("./services/PuzzleService");
+const levels = require("./levels");
+const weatherService = require("./services/WeatherService");
 const eventLogger = require("./listeners/eventLogger");
 const networkLog = require("./listeners/networkLog");
 
@@ -30,6 +31,7 @@ function createApp() {
   eventLogger.register();
   networkLog.register();
   puzzleService.warmUp(); // start pre-fetching puzzles right away
+  weatherService.warmUp(levels.list().map((level) => level.city));
 
   // Security headers. The default Content-Security-Policy only allows
   // scripts from our own server, so injected inline scripts cannot run.

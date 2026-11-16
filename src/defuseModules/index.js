@@ -5,8 +5,12 @@
  */
 
 const wire = require("./wire");
+const keypad = require("./keypad");
+const cooling = require("./cooling");
 
-const registry = new Map([wire].map((type) => [type.id, type]));
+const registry = new Map(
+  [wire, keypad, cooling].map((type) => [type.id, type])
+);
 
 function get(id) {
   const type = registry.get(id);

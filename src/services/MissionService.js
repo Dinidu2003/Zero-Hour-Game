@@ -12,6 +12,7 @@ const missionRepo = require("../repositories/missionRepository");
 const levels = require("../levels");
 const defuseModules = require("../defuseModules");
 const config = require("../config");
+const weatherRules = require("./WeatherRules");
 const { EVENTS, emit } = require("../events/eventBus");
 
 // "missionId:bombId" -> { stage, puzzleId }. In memory on purpose: puzzles
@@ -67,22 +68,59 @@ function refresh(mission) {
   return mission;
 }
 
-function startMission(userId, levelId) {
+// Level 1 is always open. Level N opens once level N-1 has been completed
+// at least once. Checked on the server, so editing the page can't unlock
+// a level. Uses best stars per level, so a failed replay can't re-lock it.
+function isUnlocked(userId, levelId) {
+  if (!levels.get(levelId)) return false;
+  if (levelId === 1) return true;
+  const best = missionRepo.bestStarsByLevel(userId);
+  return (best[levelId - 1] || 0) > 0;
+}
+
+// Every level with the player's best stars and whether it is open.
+function levelStatus(userId) {
+  const best = missionRepo.bestStarsByLevel(userId);
+  return levels.list().map((level) => ({
+    id: level.id,
+    name: level.name,
+    city: level.city.name,
+    bombs: level.bombs.length,
+    timeLimitSec: level.timeLimitSec,
+    stars: best[level.id] || 0,
+    unlocked: isUnlocked(userId, level.id)
+  }));
+}
+
+// Returns null for an unknown or locked level. "conditions" are the
+// weather for the level's city (the route fetches them first); they are
+// saved with the mission so a refresh can't re-roll the weather.
+function startMission(
+  userId,
+  levelId,
+  conditions = weatherRules.neutralConditions()
+) {
+  if (!isUnlocked(userId, levelId)) return null;
   const level = levels.get(levelId);
-  if (!level) return null;
 
   missionRepo.abandonActiveForUser(userId); // one active mission at a time
   const mission = missionRepo.create(
     userId,
     level.id,
     level.timeLimitSec * 1000,
-    config.BATTERY_START
+    config.BATTERY_START,
+    conditions
   );
+
   emit(EVENTS.MISSION_STARTED, {
     missionId: mission.id,
     userId,
-    level: level.id
+    level: level.id,
+    city: conditions.city,
+    weatherSource: conditions.source,
+    effects: conditions.effects.map((effect) => effect.id)
   });
+
   return mission;
 }
 
@@ -105,16 +143,21 @@ function panelExpired(puzzleId) {
   );
 }
 
-// A failed cut (wrong wire, or the panel timed out): time and battery penalty.
+// A failed cut (wrong answer, or the panel timed out). The weather decides
+// how much it costs: cold drains more battery, heat costs more time.
 function applyFailure(mission, bombId, reason) {
-  mission.penaltyMs += config.TIME_PENALTY_SEC * 1000;
-  mission.battery = Math.max(0, mission.battery - config.BATTERY_PENALTY);
+  const modifiers = (mission.conditions || weatherRules.neutralConditions())
+    .modifiers;
+  mission.penaltyMs += modifiers.timePenaltySec * 1000;
+  mission.battery = Math.max(0, mission.battery - modifiers.batteryPenalty);
+
   emit(EVENTS.DEFUSE_FAILED, {
     missionId: mission.id,
     bomb: bombId,
     reason,
     battery: mission.battery
   });
+
   missionRepo.save(mission);
   refresh(mission); // may end the mission (battery 0 or time)
 }
@@ -153,6 +196,7 @@ async function openBomb(mission, bombId) {
   if (mission.status !== "active") {
     return { rejected: "This mission is over. Start a new one." };
   }
+
   const bomb = findBomb(mission, bombId);
   if (!bomb) return { rejected: "No such bomb." };
   if (mission.defused.includes(bomb.id)) {
@@ -161,25 +205,29 @@ async function openBomb(mission, bombId) {
 
   const key = keyOf(mission, bomb.id);
   let state = bombState.get(key);
+
   if (!state) {
     state = { stage: 0, puzzleId: null };
     bombState.set(key, state);
   }
 
   const type = defuseModules.get(bomb.modules[state.stage]);
+
   if (!state.puzzleId || !puzzleService.exists(state.puzzleId)) {
     const { puzzleId } = await puzzleService.createPuzzle(type);
     state.puzzleId = puzzleId;
   }
+
   return { panel: panelFor(bomb, state, type) };
 }
 
-// The player submits an answer (a wire) on a bomb's panel.
+// The player submits an answer (a wire or a number) on a bomb's panel.
 function defuse(mission, bombId, answer) {
   refresh(mission);
   if (mission.status !== "active") {
     return { rejected: "This mission is over. Start a new one." };
   }
+
   const bomb = findBomb(mission, bombId);
   if (!bomb) return { rejected: "No such bomb." };
   if (mission.defused.includes(bomb.id)) {
@@ -188,16 +236,18 @@ function defuse(mission, bombId, answer) {
 
   const key = keyOf(mission, bomb.id);
   const state = bombState.get(key);
+
   if (!state || !state.puzzleId) {
     return { rejected: "Open the bomb panel first." };
   }
 
   const type = defuseModules.get(bomb.modules[state.stage]);
+
   if (type.validAnswers && !type.validAnswers.includes(answer)) {
     return { rejected: "Pick one of the wires." }; // not a real cut: no penalty
   }
 
-  // The panel's own clock ran out: even a correct cut counts as a failure.
+  // The panel's own clock ran out: even a correct answer counts as a failure.
   if (panelExpired(state.puzzleId)) {
     puzzleService.discard(state.puzzleId);
     state.puzzleId = null;
@@ -211,20 +261,24 @@ function defuse(mission, bombId, answer) {
   if (!result.found) {
     return { rejected: "That scan expired. Open the panel again." };
   }
+
   if (!result.correct) {
     applyFailure(mission, bomb.id, "wrong");
     return { correct: false };
   }
 
-  // Correct cut. A bomb with several modules needs them all.
+  // Correct. A bomb with several modules needs them all.
   state.stage += 1;
+
   if (state.stage < bomb.modules.length) {
     return { correct: true, stageCleared: true };
   }
 
   bombState.delete(key);
   mission.defused.push(bomb.id);
+
   const total = levels.get(mission.level).bombs.length;
+
   emit(EVENTS.BOMB_DEFUSED, {
     missionId: mission.id,
     bomb: bomb.id,
@@ -242,10 +296,17 @@ function defuse(mission, bombId, answer) {
 function toPublic(mission) {
   const level = levels.get(mission.level);
   const active = mission.status === "active";
+
   return {
     missionId: mission.id,
     status: mission.status,
-    level: { id: level.id, name: level.name, map: level.map, start: level.start },
+    level: {
+      id: level.id,
+      name: level.name,
+      city: level.city.name,
+      map: level.map,
+      start: level.start
+    },
     bombs: level.bombs.map((bomb) => ({
       id: bomb.id,
       x: bomb.x,
@@ -258,12 +319,16 @@ function toPublic(mission) {
     limitSec: mission.limitMs / 1000,
     remainingMs: active ? Math.max(0, remainingMs(mission)) : null,
     score: mission.score,
-    stars: mission.stars
+    stars: mission.stars,
+    // Weather and its effects. Nothing secret: no answers in here.
+    conditions: mission.conditions || weatherRules.neutralConditions()
   };
 }
 
 module.exports = {
   startMission,
+  isUnlocked,
+  levelStatus,
   getCurrent,
   refresh,
   openBomb,

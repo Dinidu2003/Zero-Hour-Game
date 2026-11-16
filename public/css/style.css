@@ -281,3 +281,17 @@ input:focus { outline: 1px solid var(--amber); border-color: var(--amber); }
   .layout { grid-template-columns: 1fr; }
   .led { font-size: 36px; }
 }
+
+/* ---------- Field conditions (weather card) ---------- */
+.wx-effects { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 8px; }
+.wx-chip {
+  padding: 6px 8px;
+  border: 1px solid var(--amber);
+  color: var(--amber);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.wx-chip.calm { border-color: var(--edge); color: var(--muted); }
+.wx-source { margin-top: 6px; }
+.wx-source.live { color: var(--green); }
+.wx-source.fallback { color: var(--red); }

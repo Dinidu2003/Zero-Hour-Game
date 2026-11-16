@@ -1,7 +1,6 @@
 /*
  * Tests for the puzzle prefetch buffer. The Fish API client is replaced
  * with a fake, so no network is used.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");

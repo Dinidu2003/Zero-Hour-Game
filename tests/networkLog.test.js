@@ -1,6 +1,5 @@
 /*
  * Tests for the network log listener.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");

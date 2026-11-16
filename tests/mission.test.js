@@ -1,7 +1,6 @@
 /*
  * Tests for the ZERO HOUR rules. The puzzle service is replaced with a
  * fake (the correct wire is always 1), so no network is used.
- * Written with Claude assistance; reviewed by me.
  */
 
 process.env.DB_PATH = ":memory:";
@@ -132,4 +131,61 @@ test("a panel that ran out of time counts as a failed cut", async () => {
   } finally {
     timing = original;
   }
+});
+
+const weatherRules = require("../src/services/WeatherRules");
+
+test("cold weather makes a failed cut cost 30 battery", async () => {
+  const cold = weatherRules.buildConditions(
+    "Testcity",
+    { temperature: -5, wind: 5, precipitation: 0, isDay: true },
+    "live"
+  );
+  const player = users.create(`bomber${nextUser++}`, "not-a-real-hash");
+  const mission = missionService.startMission(player.id, 1, cold);
+
+  await cut(mission, "A", 2); // wrong wire
+  assert.equal(mission.battery, 70);
+  assert.equal(mission.penaltyMs, 10000);
+});
+
+test("the weather is saved with the mission and survives a reload", () => {
+  const hot = weatherRules.buildConditions(
+    "Testcity",
+    { temperature: 35, wind: 5, precipitation: 0, isDay: true },
+    "live"
+  );
+  const player = users.create(`bomber${nextUser++}`, "not-a-real-hash");
+  missionService.startMission(player.id, 1, hot);
+
+  const reloaded = missionService.getCurrent(player.id);
+  assert.equal(reloaded.conditions.city, "Testcity");
+  assert.equal(reloaded.conditions.modifiers.timePenaltySec, 15);
+  assert.equal(missionService.toPublic(reloaded).conditions.source, "live");
+});
+
+test("level 2 is locked until level 1 is completed", async () => {
+  const { player, mission } = newMission();
+  assert.equal(missionService.isUnlocked(player.id, 2), false);
+  assert.equal(missionService.startMission(player.id, 2), null);
+
+  await cut(mission, "A", 1);
+  await cut(mission, "B", 1);
+  assert.equal(missionService.isUnlocked(player.id, 2), true);
+  assert.ok(missionService.startMission(player.id, 2));
+});
+
+test("a bomb with two modules needs both before it is defused", async () => {
+  const { player, mission } = newMission();
+  await cut(mission, "A", 1);
+  await cut(mission, "B", 1); // level 1 done
+
+  const level2 = missionService.startMission(player.id, 2);
+  const first = await cut(level2, "B", 1); // wire module
+  assert.equal(first.stageCleared, true);
+  assert.deepEqual(level2.defused, []);
+
+  const second = await cut(level2, "B", 1); // keypad module
+  assert.equal(second.bombDefused, true);
+  assert.deepEqual(level2.defused, ["B"]);
 });

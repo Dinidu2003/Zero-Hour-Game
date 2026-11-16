@@ -1,7 +1,6 @@
 /*
  * Rate limiters. Account lockout (AuthService) protects one account;
  * these protect the server from one client hammering many endpoints.
- * Written with Claude assistance; reviewed by me.
  */
 
 const rateLimit = require("express-rate-limit");

@@ -4,7 +4,6 @@
  * SERVER: the browser only submits a wire number, so it never learns which
  * wire is safe. Same shape as a puzzle type, so PuzzleService uses it
  * unchanged.
- * Written with Claude assistance; reviewed by me.
  */
 
 const config = require("../config");

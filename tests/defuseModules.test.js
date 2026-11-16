@@ -1,6 +1,5 @@
 /*
  * Tests for defuse modules.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");
@@ -21,6 +20,16 @@ test("every module has the shape PuzzleService needs", () => {
     assert.ok(type.label && type.prompt && type.hint);
     assert.ok(type.timeLimitSec > 0);
     assert.equal(typeof type.correctAnswer, "function");
-    assert.ok(Array.isArray(type.input.options));
+    if (type.input.type === "wires") {
+      assert.ok(Array.isArray(type.input.options));
+    } else {
+      assert.equal(type.input.type, "number");
+    }
   }
+});
+
+test("keypad is fish + chests and cooling is chests only", () => {
+  const sample = { fish: 7, chest: 4 };
+  assert.equal(defuseModules.get("keypad").correctAnswer(sample), 11);
+  assert.equal(defuseModules.get("cooling").correctAnswer(sample), 4);
 });

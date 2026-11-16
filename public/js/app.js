@@ -3,7 +3,6 @@
  * wires, battery, countdown, results). This file displays server state,
  * sends the player's actions and connects the canvas (game.js) to the
  * defuse panel.
- * Written with Claude assistance; reviewed by me.
  */
 
 // ---------- elements ----------
@@ -34,6 +33,13 @@ const bombsText = $("bombsText");
 const scoreText = $("scoreText");
 const signalFill = $("signalFill");
 const signalText = $("signalText");
+const wxCity = $("wxCity");
+const wxTemp = $("wxTemp");
+const wxWind = $("wxWind");
+const wxRain = $("wxRain");
+const wxLight = $("wxLight");
+const wxEffects = $("wxEffects");
+const wxSource = $("wxSource");
 const netlog = $("netlog");
 const netlogEmpty = $("netlogEmpty");
 
@@ -206,8 +212,36 @@ function signalLabel(signal) {
   return "CRITICAL: BOMB NEARBY";
 }
 
+// Draw the weather card from what the server sent (textContent only).
+function renderWeather(conditions) {
+  if (!conditions) return;
+  const w = conditions.weather;
+  wxCity.textContent = conditions.city.toUpperCase();
+  wxTemp.textContent = w ? `${w.temperature.toFixed(1)} °C` : "N/A";
+  wxWind.textContent = w ? `${w.wind.toFixed(0)} km/h` : "N/A";
+  wxRain.textContent = w ? `${w.precipitation.toFixed(1)} mm` : "N/A";
+  wxLight.textContent = w ? (w.isDay ? "DAY" : "NIGHT") : "N/A";
+
+  wxEffects.replaceChildren();
+  if (conditions.effects.length === 0) {
+    wxEffects.append(makeEl("div", "wx-chip calm", "NO WEATHER EFFECTS"));
+  }
+  for (const effect of conditions.effects) {
+    wxEffects.append(makeEl("div", "wx-chip", effect.text));
+  }
+
+  const sources = {
+    live: "LIVE DATA FROM OPEN-METEO",
+    cache: "RECENT DATA (CACHED)",
+    fallback: "WEATHER OFFLINE: NEUTRAL CONDITIONS"
+  };
+  wxSource.textContent = sources[conditions.source] || "";
+  wxSource.className = `label wx-source ${conditions.source === "fallback" ? "fallback" : "live"}`;
+}
+
 function renderHud(state) {
   levelName.textContent = `LEVEL ${state.level.id}: ${state.level.name.toUpperCase()}`;
+  renderWeather(state.conditions);
   batteryText.textContent = `${state.battery}%`;
   batteryFill.style.width = `${state.battery}%`;
   batteryFill.style.background = state.battery <= 40 ? "var(--red)" : "var(--green)";
@@ -487,10 +521,10 @@ async function submitWire(index) {
       openPanel(bomb);
     } else {
       Sound.play("wrong");
+      const m = data.conditions.modifiers;
       showToast(
-        data.timedOut
-          ? "PANEL TIMED OUT: -10 s, -20% BATTERY. PRESS E TO RESCAN."
-          : "WRONG WIRE: -10 s, -20% BATTERY. PRESS E TO RESCAN.",
+        (data.timedOut ? "PANEL TIMED OUT" : "WRONG ANSWER") +
+          `: -${m.timePenaltySec} s, -${m.batteryPenalty}% BATTERY. PRESS E TO RESCAN.`,
         "bad"
       );
     }

@@ -1,7 +1,6 @@
 /*
  * Tests for registration, login and account lockout.
  * Uses an in-memory database and fast bcrypt, so it never touches real data.
- * Written with Claude assistance; reviewed by me.
  */
 
 process.env.DB_PATH = ":memory:";

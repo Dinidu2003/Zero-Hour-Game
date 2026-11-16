@@ -2,7 +2,6 @@
  * Sound effects, generated in code with the Web Audio API (no audio files).
  * Browsers only allow audio after a click or key press, so the audio
  * context is created on the first one.
- * Written with Claude assistance; reviewed by me.
  */
 
 const Sound = (() => {

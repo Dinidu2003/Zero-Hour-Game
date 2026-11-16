@@ -1,6 +1,5 @@
 /*
  * Tests for level data (catches typos in a hand-written map).
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");
@@ -53,5 +52,13 @@ test("every bomb can be reached from the start", () => {
     for (const bomb of level.bombs) {
       assert.ok(seen.has(`${bomb.x},${bomb.y}`), `bomb ${bomb.id} is unreachable`);
     }
+  }
+});
+
+test("every level has a city with valid coordinates", () => {
+  for (const level of levels.list()) {
+    assert.ok(level.city.name);
+    assert.ok(Math.abs(level.city.latitude) <= 90);
+    assert.ok(Math.abs(level.city.longitude) <= 180);
   }
 });

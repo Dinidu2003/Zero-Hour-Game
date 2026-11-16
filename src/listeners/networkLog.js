@@ -1,7 +1,6 @@
 /*
  * Listener: keeps the most recent external API calls for the log panel.
  * It stores only what the event carries: label, status and time.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { EVENTS, subscribe } = require("../events/eventBus");

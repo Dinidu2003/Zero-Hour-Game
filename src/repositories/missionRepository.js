@@ -1,6 +1,5 @@
 /*
  * Data access for missions. Contains SQL only, no business rules.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { randomUUID } = require("crypto");
@@ -8,8 +7,8 @@ const db = require("../db/database");
 
 const insert = db.prepare(`
   INSERT INTO missions
-    (id, user_id, level, status, started_at, limit_ms, penalty_ms, battery, defused, score, stars)
-  VALUES (?, ?, ?, 'active', ?, ?, 0, ?, '[]', 0, 0)
+    (id, user_id, level, status, started_at, limit_ms, penalty_ms, battery, defused, score, stars, weather)
+  VALUES (?, ?, ?, 'active', ?, ?, 0, ?, '[]', 0, 0, ?)
 `);
 const selectById = db.prepare("SELECT * FROM missions WHERE id = ?");
 const selectLatest = db.prepare(`
@@ -43,13 +42,14 @@ function toMission(row) {
     battery: row.battery,
     defused: JSON.parse(row.defused),
     score: row.score,
-    stars: row.stars
+    stars: row.stars,
+    conditions: row.weather ? JSON.parse(row.weather) : null
   };
 }
 
-function create(userId, level, limitMs, battery) {
+function create(userId, level, limitMs, battery, conditions) {
   const id = randomUUID();
-  insert.run(id, userId, level, Date.now(), limitMs, battery);
+  insert.run(id, userId, level, Date.now(), limitMs, battery, JSON.stringify(conditions));
   return toMission(selectById.get(id));
 }
 
@@ -75,4 +75,43 @@ function abandonActiveForUser(userId) {
   abandonActive.run(Date.now(), userId);
 }
 
-module.exports = { create, findLatestByUser, save, abandonActiveForUser };
+const selectBest = db.prepare(`
+  SELECT level, MAX(stars) AS stars FROM missions
+  WHERE user_id = ? AND status = 'completed'
+  GROUP BY level
+`);
+const selectSummary = db.prepare(`
+  SELECT
+    COUNT(*) AS played,
+    COALESCE(SUM(status = 'completed'), 0) AS completed,
+    COALESCE(SUM(status = 'failed'), 0) AS failed,
+    COALESCE(MAX(score), 0) AS best_score
+  FROM missions
+  WHERE user_id = ? AND status IN ('completed', 'failed')
+`);
+
+// { 1: 3, 2: 1 } = best stars per completed level.
+function bestStarsByLevel(userId) {
+  const best = {};
+  for (const row of selectBest.all(userId)) best[row.level] = row.stars;
+  return best;
+}
+
+function getSummary(userId) {
+  const row = selectSummary.get(userId);
+  return {
+    played: row.played,
+    completed: row.completed,
+    failed: row.failed,
+    bestScore: row.best_score
+  };
+}
+
+module.exports = {
+  create,
+  findLatestByUser,
+  save,
+  abandonActiveForUser,
+  bestStarsByLevel,
+  getSummary
+};

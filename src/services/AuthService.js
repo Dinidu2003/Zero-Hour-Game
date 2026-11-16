@@ -1,7 +1,6 @@
 /*
  * Authentication rules: registration, login, account lockout.
  * Knows nothing about HTTP or sessions (the routes handle those).
- * Written with Claude assistance; reviewed by me.
  */
 
 const bcrypt = require("bcryptjs");

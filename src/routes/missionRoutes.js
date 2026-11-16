@@ -3,22 +3,30 @@
  * never from the request, so players can only reach their own missions.
  * There is deliberately NO endpoint to "report a win": a mission can only
  * be completed by defusing every bomb through the defuse endpoint.
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");
 const missionService = require("../services/MissionService");
 const { FishApiError } = require("../services/FishApiClient");
+const levels = require("../levels");
+const weatherService = require("../services/WeatherService");
 
 const router = express.Router();
 
 // Start a mission (level 1 unless another level is given).
-router.post("/missions", (req, res) => {
+router.post("/missions", async (req, res) => {
   const requested = Number.parseInt((req.body || {}).level, 10);
   const levelId = Number.isInteger(requested) ? requested : 1;
 
-  const mission = missionService.startMission(req.session.userId, levelId);
-  if (!mission) return res.status(400).json({ error: "Unknown level." });
+  // Check the unlock first, so a locked level never triggers a weather call.
+  if (!missionService.isUnlocked(req.session.userId, levelId)) {
+    return res.status(403).json({ error: "That level is locked or does not exist." });
+  }
+
+  // The city comes from OUR level data. getConditions never throws: if the
+  // weather service is down it returns neutral conditions.
+  const conditions = await weatherService.getConditions(levels.get(levelId).city);
+  const mission = missionService.startMission(req.session.userId, levelId, conditions);
   res.status(201).json(missionService.toPublic(mission));
 });
 

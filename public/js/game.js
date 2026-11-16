@@ -3,7 +3,6 @@
  * It never talks to the server. It reports what happens ("near a bomb",
  * "signal changed", "pressed E") through callbacks, and app.js decides
  * what those mean.
- * Written with Claude assistance; reviewed by me.
  */
 
 const Game = (() => {
@@ -12,10 +11,11 @@ const Game = (() => {
 
   const TILE = 40;        // pixels per map tile
   const RADIUS = 0.28;    // robot half-size, in tiles
-  const SPEED = 4.2;      // tiles per second
-  const REVEAL = 2.4;     // a bomb becomes visible this close (tiles)
   const INTERACT = 1.0;   // you can press E this close (tiles)
-  const DETECT = 9;       // detector range (tiles)
+  // These three are changed by the weather (see setConditions below).
+  let SPEED = 4.2;        // tiles per second
+  let REVEAL = 2.4;       // a bomb becomes visible this close (tiles)
+  let DETECT = 9;         // detector range (tiles)
 
   const COLOR = {
     floor: "#15171b", grid: "#1d2025", wall: "#2d3238", wallEdge: "#454c55",
@@ -254,7 +254,17 @@ const Game = (() => {
     }
   }
 
-  function update(state) { bombs = state.bombs; }
+  // The server sends weather modifiers with every mission state.
+  function setConditions(modifiers) {
+    SPEED = modifiers.speed;
+    REVEAL = modifiers.revealRadius;
+    DETECT = modifiers.detectRange;
+  }
+
+  function update(state) {
+    bombs = state.bombs;
+    if (state.conditions) setConditions(state.conditions.modifiers);
+  }
   function setFrozen(value) { frozen = value; keys.clear(); }
   function stop() { running = false; keys.clear(); }
 

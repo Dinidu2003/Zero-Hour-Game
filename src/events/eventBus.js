@@ -1,7 +1,6 @@
 /*
  * Central event bus (Node's built-in EventEmitter).
  * Modules announce facts here; other modules subscribe to react.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { EventEmitter } = require("events");
@@ -13,6 +12,8 @@ const EVENTS = Object.freeze({
   PUZZLE_ISSUED: "puzzle.issued",
   API_CALL: "api.call",
   API_FAILED: "api.failed",
+  WEATHER_UPDATED: "weather.updated",
+  WEATHER_FAILED: "weather.failed",
   ANSWER_SUBMITTED: "answer.submitted",
   ANSWER_CORRECT: "answer.correct",
   ANSWER_WRONG: "answer.wrong",

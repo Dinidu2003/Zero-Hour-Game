@@ -1,7 +1,6 @@
 /*
  * Tests for puzzle storage and answer checking. The Fish API client is
  * replaced with a fake, so no network is used. fish = 7, chest = 4.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");

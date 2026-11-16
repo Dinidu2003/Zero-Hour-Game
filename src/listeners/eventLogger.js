@@ -1,7 +1,6 @@
 /*
  * Listener: prints every game event to the terminal.
  * Useful for debugging and for demonstrating events in the video.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { EVENTS, subscribe } = require("../events/eventBus");

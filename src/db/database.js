@@ -1,6 +1,5 @@
 /*
  * Opens the SQLite database and creates the tables if needed.
- * Written with Claude assistance; reviewed by me.
  */
 
 const Database = require("better-sqlite3");
@@ -40,5 +39,15 @@ db.exec(`
     finished_at INTEGER
   );
 `);
+
+// Add columns introduced after the first version. Safe to run every start,
+// and no existing data is lost.
+const missionColumns = db
+  .prepare("PRAGMA table_info(missions)")
+  .all()
+  .map((column) => column.name);
+if (!missionColumns.includes("weather")) {
+  db.exec("ALTER TABLE missions ADD COLUMN weather TEXT");
+}
 
 module.exports = db;

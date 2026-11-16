@@ -1,6 +1,5 @@
 /*
  * HTTP layer for the network log panel (login required).
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");

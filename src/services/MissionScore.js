@@ -1,6 +1,5 @@
 /*
  * Mission scoring maths. Pure functions: numbers in, numbers out.
- * Written with Claude assistance; reviewed by me.
  */
 
 const config = require("../config");

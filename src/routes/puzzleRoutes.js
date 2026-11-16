@@ -1,7 +1,6 @@
 /*
  * HTTP layer for puzzle images. Serves the image from OUR server so the
  * browser never sees the original URL (which leaks the answer).
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");

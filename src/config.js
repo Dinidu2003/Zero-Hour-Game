@@ -1,6 +1,5 @@
 /*
  * ZERO HOUR configuration: every tunable number lives here.
- * Written with Claude assistance; reviewed by me.
  */
 
 module.exports = {
@@ -38,6 +37,28 @@ module.exports = {
   POINTS_PER_BOMB: 200,
   POINTS_PER_SECOND: 5,
   POINTS_PER_BATTERY: 2,
+
+  // Base robot values (the weather modifies these)
+  ROBOT_SPEED: 4.2,         // tiles per second
+  REVEAL_RADIUS: 2.4,       // a bomb becomes visible this close (tiles)
+  DETECT_RANGE: 9,          // detector range (tiles)
+
+  // Weather API (Open-Meteo, free, no key)
+  WEATHER_API_URL: "https://api.open-meteo.com/v1/forecast",
+  WEATHER_TIMEOUT_MS: 8000,
+  WEATHER_TTL_MS: 10 * 60 * 1000,          // reuse a city's weather for 10 min
+  WEATHER_STALE_MAX_MS: 60 * 60 * 1000,    // if the API is down, reuse up to 1 hour
+  COLD_BELOW_C: 5,
+  HOT_ABOVE_C: 30,
+  RAIN_ABOVE_MM: 0.2,
+  WIND_ABOVE_KMH: 30,
+  WEATHER_EFFECTS: {
+    coldBatteryX: 1.5,      // failed cut battery cost, multiplied
+    hotTimeX: 1.5,          // failed cut time cost, multiplied
+    rainDetectX: 0.65,      // detector range, multiplied
+    nightRevealX: 0.65,     // bomb reveal radius, multiplied
+    windSpeedX: 0.85        // robot speed, multiplied
+  },
 
   // Ranks, by number of completed missions (highest matching wins)
   RANKS: [

@@ -3,7 +3,6 @@
  * Records when each puzzle's clock started (first image serve) and keeps a
  * small buffer of pre-fetched puzzles so players don't wait for the API.
  * Announces what happened through the event bus; does not know who listens.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { randomUUID } = require("crypto");

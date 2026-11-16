@@ -3,7 +3,6 @@
  * Fish Game API. Everything else uses the clean object it returns.
  * Every external call is announced as an "api.call" event (label, status
  * and time only; never the URL or the answer).
- * Written with Claude assistance; reviewed by me.
  */
 
 const config = require("../config");

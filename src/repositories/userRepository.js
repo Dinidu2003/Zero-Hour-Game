@@ -1,6 +1,5 @@
 /*
  * Data access for users. Contains SQL only, no business rules.
- * Written with Claude assistance; reviewed by me.
  */
 
 const db = require("../db/database");

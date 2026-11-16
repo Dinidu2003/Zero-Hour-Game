@@ -1,7 +1,6 @@
 /*
  * HTTP layer for accounts: register, login, logout, who-am-I.
  * Creates and destroys sessions; the rules live in AuthService.
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");
