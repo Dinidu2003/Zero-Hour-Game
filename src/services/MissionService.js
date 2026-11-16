@@ -121,6 +121,7 @@ function applyFailure(mission, bombId, reason) {
 
 // What the browser may know about a defuse panel. Never the answer.
 function panelFor(bomb, state, type) {
+  const timing = puzzleService.getTiming(state.puzzleId);
   return {
     bombId: bomb.id,
     stage: state.stage + 1,
@@ -133,6 +134,11 @@ function panelFor(bomb, state, type) {
       input: type.input
     },
     timeLimitSec: type.timeLimitSec,
+    // null until the scan image has been served (clock not started yet)
+    remainingMs:
+      timing && timing.startedAt !== null
+        ? Math.max(0, timing.startedAt + timing.limitMs - Date.now())
+        : null,
     puzzle: {
       puzzleId: state.puzzleId,
       imageUrl: `/api/puzzle/${state.puzzleId}/image`

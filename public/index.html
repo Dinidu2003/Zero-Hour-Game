@@ -2,10 +2,135 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>ZERO HOUR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZERO HOUR | Bomb Squad Control Room</title>
+  <link rel="stylesheet" href="/css/style.css">
 </head>
-<body style="background:#0e0f11;color:#ffb000;font-family:monospace;padding:40px">
-  <h1>ZERO HOUR</h1>
-  <p>Server is running. Game coming soon.</p>
+
+<body>
+  <header>
+    <div class="logo">ZERO HOUR<small>BOMB SQUAD CONTROL ROOM</small></div>
+    <div class="header-right">
+      <span id="userLabel" class="user" hidden></span>
+      <button id="soundButton" class="ghost small" type="button">SOUND ON</button>
+      <button id="logoutButton" class="ghost small" type="button" hidden>LOG OUT</button>
+    </div>
+  </header>
+
+  <div class="stripe"></div>
+
+  <main>
+    <!-- LOGIN / REGISTER -->
+    <section id="authView" hidden>
+      <div class="card auth-card">
+        <h2>Operator Login</h2>
+        <div class="tabs">
+          <button type="button" id="tabLogin" class="active">LOG IN</button>
+          <button type="button" id="tabRegister">REGISTER</button>
+        </div>
+        <form id="authForm">
+          <label for="username">CODENAME</label>
+          <input id="username" type="text" autocomplete="username" maxlength="20" required>
+          <label for="password">PASSWORD</label>
+          <input id="password" type="password" autocomplete="current-password"
+                 minlength="8" maxlength="72" required>
+          <p class="hint" id="authHint"></p>
+          <button id="authSubmit" type="submit">LOG IN</button>
+        </form>
+        <div id="authMessage" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <div id="gameView" hidden>
+      <div class="layout">
+
+        <section class="stage">
+          <div class="stage-bar">
+            <span id="levelName">-</span>
+            <span id="nearHint" class="near-hint">DRIVE: WASD / ARROWS</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="gameCanvas" width="800" height="520"></canvas>
+            <div id="toast" class="toast" hidden></div>
+          </div>
+          <button id="interactBtn" type="button" hidden>DEFUSE (E)</button>
+        </section>
+
+        <aside class="side">
+          <div class="card">
+            <h2>Countdown</h2>
+            <div id="led" class="led">0:00.0</div>
+          </div>
+
+          <div class="card">
+            <h2>Robot Status</h2>
+            <div class="row"><span class="label">BATTERY</span><span id="batteryText">100%</span></div>
+            <div class="bar"><div id="batteryFill"></div></div>
+            <div class="row"><span class="label">BOMBS DEFUSED</span><span id="bombsText">0 / 0</span></div>
+            <div class="row"><span class="label">SCORE</span><span id="scoreText">0</span></div>
+          </div>
+
+          <div class="card">
+            <h2>Detector</h2>
+            <div class="bar radar"><div id="signalFill"></div></div>
+            <div id="signalText" class="label">NO SIGNAL</div>
+          </div>
+
+          <div class="card">
+            <h2>Rules</h2>
+            <p class="small-text">
+              Find each bomb, press <b>E</b>, scan it, and cut the right wire.
+              A wrong cut costs <b>10 s</b> and <b>20% battery</b>.
+              Defuse every bomb before the countdown ends.
+            </p>
+          </div>
+
+          <div class="card">
+            <h2>Network Log</h2>
+            <p class="small-text">Calls from this server to the external puzzle service.</p>
+            <div class="netlog" id="netlog">
+              <p class="log-empty" id="netlogEmpty">Waiting for traffic...</p>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- MISSION BRIEFING / RESULT -->
+  <div id="overlay" class="overlay" hidden>
+    <div class="overlay-box" id="overlayBox">
+      <div class="overlay-tag" id="overlayTag">BRIEFING</div>
+      <h2 class="overlay-title" id="overlayTitle">MISSION</h2>
+      <p id="overlayText" class="overlay-text"></p>
+      <div id="overlayStats" class="overlay-stats" hidden></div>
+      <button id="overlayButton" type="button">START MISSION</button>
+    </div>
+  </div>
+
+  <!-- DEFUSE PANEL -->
+  <div id="panel" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+    <div class="casing">
+      <div class="casing-head">
+        <span id="panelTitle">BOMB</span>
+        <span id="panelTimer" class="panel-timer">--</span>
+      </div>
+      <p id="panelPrompt" class="panel-prompt"></p>
+      <p id="panelHint" class="panel-hint"></p>
+      <div class="scan">
+        <img id="panelImage" alt="X-ray scan of the bomb casing" hidden>
+        <p id="panelLoading">SCANNING...</p>
+      </div>
+      <div id="wires" class="wires"></div>
+      <p id="panelMsg" class="panel-msg"></p>
+      <button id="panelLeave" class="ghost" type="button">LEAVE PANEL (ESC)</button>
+    </div>
+  </div>
+
+  <script src="/js/sound.js"></script>
+  <script src="/js/game.js"></script>
+  <script src="/js/app.js"></script>
 </body>
 </html>
