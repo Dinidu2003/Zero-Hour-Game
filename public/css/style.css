@@ -431,3 +431,32 @@ input:focus { outline: 1px solid var(--amber); border-color: var(--amber); }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; }
 }
+
+/* ---------- Login screen: one centred column ---------- */
+#authView {
+  flex: 1;
+  overflow-y: auto;          /* scrolls only on very short windows */
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 16px;
+}
+.auth-wrap {
+  margin: auto;              /* centres in both directions, and never clips */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 420px;
+}
+.hero { text-align: center; }
+.bomb-art { width: 112px; height: 112px; }
+.hero-title {
+  margin: 4px 0;
+  font-size: clamp(34px, 6vw, 56px);
+  letter-spacing: 8px;
+  padding-left: 8px;         /* cancels the trailing letter-spacing */
+}
+.hero-tag { letter-spacing: 3px; padding-left: 3px; }
+.auth-card { width: 100%; }

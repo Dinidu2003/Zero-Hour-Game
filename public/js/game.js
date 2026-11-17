@@ -131,7 +131,7 @@ const Game = (() => {
         const py = y * TILE;
 
         if (map[y][x] === "#") {
-          g.fillStyle = "#2b3037";
+          g.fillStyle = "#3c434e";
           g.fillRect(px, py, TILE, TILE);
           g.fillStyle = "#3b424b";            // light edges (top, left)
           g.fillRect(px, py, TILE, 3);
@@ -143,14 +143,14 @@ const Game = (() => {
           g.fillRect(px + 6, py + 6, 2, 2);
           g.fillRect(px + TILE - 8, py + TILE - 8, 2, 2);
         } else {
-          g.fillStyle = (x + y) % 2 ? "#15171b" : "#17191e";
+          g.fillStyle = (x + y) % 2 ? "#232830" : "#262b34";
           g.fillRect(px, py, TILE, TILE);
           // a few specks of wear, always in the same places
           const h = hash(x, y);
           g.fillStyle = "#ffffff0d";
           g.fillRect(px + (h % 30) + 3, py + ((h >> 5) % 30) + 3, 2, 2);
           g.fillRect(px + ((h >> 9) % 30) + 3, py + ((h >> 13) % 30) + 3, 1, 1);
-          g.strokeStyle = "#1e2126";
+          g.strokeStyle = "#2f353e";
           g.strokeRect(px + 0.5, py + 0.5, TILE - 1, TILE - 1);
 
           // shadow under a wall above this tile
@@ -409,11 +409,12 @@ const Game = (() => {
     const night = flags.has("night");
     const cx = robot.x * TILE;
     const cy = robot.y * TILE;
-    const inner = TILE * (night ? 2.5 : 4);
-    const outer = TILE * (night ? 7 : 14);
+    // The whole map stays visible. Night is only a little darker far away.
+    const inner = TILE * (night ? 7 : 14);
+    const outer = TILE * (night ? 18 : 30);
     const grad = ctx.createRadialGradient(cx, cy, inner, cx, cy, outer);
     grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(1, night ? "rgba(0,0,0,.82)" : "rgba(0,0,0,.5)");
+    grad.addColorStop(1, night ? "rgba(0,0,0,.4)" : "rgba(0,0,0,.1)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 

@@ -1,5 +1,6 @@
 /*
  * Assembles the Express application. Contains no game logic.
+ * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");
@@ -12,6 +13,7 @@ const authRoutes = require("./routes/authRoutes");
 const puzzleRoutes = require("./routes/puzzleRoutes");
 const netlogRoutes = require("./routes/netlogRoutes");
 const missionRoutes = require("./routes/missionRoutes");
+const profileRoutes = require("./routes/profileRoutes");
 const requireLogin = require("./middleware/requireLogin");
 const {
   loginLimiter,
@@ -19,7 +21,7 @@ const {
   apiLimiter
 } = require("./middleware/rateLimiters");
 const puzzleService = require("./services/PuzzleService");
-const levels = require("./levels");
+const cities = require("./levels/cities");
 const weatherService = require("./services/WeatherService");
 const eventLogger = require("./listeners/eventLogger");
 const networkLog = require("./listeners/networkLog");
@@ -30,12 +32,9 @@ function createApp() {
   // Wire up event listeners. This is the only place that knows who listens.
   eventLogger.register();
   networkLog.register();
-  puzzleService.warmUp(); // start pre-fetching puzzles right away
-  weatherService.warmUp(levels.list().map((level) => level.city));
+  puzzleService.warmUp();               // pre-fetch puzzles right away
+  weatherService.warmUp(cities.list()); // pre-fetch weather for every city
 
-  // Security headers. The default Content-Security-Policy only allows
-  // scripts from our own server, so injected inline scripts cannot run.
-  // upgrade-insecure-requests is off because we run on plain HTTP locally.
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -49,9 +48,6 @@ function createApp() {
 
   app.use(express.json());
 
-  // Session cookie. httpOnly: page JavaScript cannot read it.
-  // sameSite: the browser won't send it on cross-site requests.
-  // In production (HTTPS) we would also set secure: true.
   app.use(
     session({
       name: "zh.sid",
@@ -84,6 +80,7 @@ function createApp() {
   app.use("/api", puzzleRoutes);
   app.use("/api", netlogRoutes);
   app.use("/api", missionRoutes);
+  app.use("/api", profileRoutes);
 
   return app;
 }

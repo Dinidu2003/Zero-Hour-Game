@@ -9,6 +9,7 @@ const express = require("express");
 const missionService = require("../services/MissionService");
 const { FishApiError } = require("../services/FishApiClient");
 const levels = require("../levels");
+const cities = require("../levels/cities");
 const weatherService = require("../services/WeatherService");
 
 const router = express.Router();
@@ -23,9 +24,9 @@ router.post("/missions", async (req, res) => {
     return res.status(403).json({ error: "That level is locked or does not exist." });
   }
 
-  // The city comes from OUR level data. getConditions never throws: if the
-  // weather service is down it returns neutral conditions.
-  const conditions = await weatherService.getConditions(levels.get(levelId).city);
+  // A random city gives each mission fresh conditions. getConditions never
+  // throws: if the weather service is down it returns neutral conditions.
+  const conditions = await weatherService.getConditions(cities.pick());
   const mission = missionService.startMission(req.session.userId, levelId, conditions);
   res.status(201).json(missionService.toPublic(mission));
 });

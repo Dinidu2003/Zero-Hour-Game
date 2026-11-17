@@ -189,3 +189,10 @@ test("a bomb with two modules needs both before it is defused", async () => {
   assert.equal(second.bombDefused, true);
   assert.deepEqual(level2.defused, ["B"]);
 });
+
+test("a mission keeps the same random bomb positions after a reload", () => {
+  const { player, mission } = newMission();
+  const before = missionService.toPublic(mission).bombs.map((b) => [b.x, b.y]);
+  const after = missionService.toPublic(missionService.getCurrent(player.id)).bombs.map((b) => [b.x, b.y]);
+  assert.deepEqual(after, before);
+});

@@ -40,6 +40,12 @@ const wxRain = $("wxRain");
 const wxLight = $("wxLight");
 const wxEffects = $("wxEffects");
 const wxSource = $("wxSource");
+const rankText = $("rankText");
+const rankBarFill = $("rankBarFill");
+const rankNext = $("rankNext");
+const starsText = $("starsText");
+const wonText = $("wonText");
+const bestText = $("bestText");
 const netlog = $("netlog");
 const netlogEmpty = $("netlogEmpty");
 
@@ -64,6 +70,7 @@ const panelLeave = $("panelLeave");
 
 // ---------- state ----------
 let authMode = "login";
+let profile = null;
 let mission = null;       // the last state the server sent
 let endsAt = null;        // performance.now() value when the countdown hits 0
 let syncing = false;      // true while we are asking the server about a timeout
@@ -165,6 +172,28 @@ function startNetlog() {
 function stopNetlog() {
   clearInterval(netlogTimer);
   netlogTimer = null;
+}
+
+function renderDossier(profile) {
+  rankText.textContent = profile.rank;
+  rankBarFill.style.width = `${profile.rankProgress.percent}%`;
+  rankNext.textContent = profile.rankProgress.next
+    ? `${profile.rankProgress.completed} / ${profile.rankProgress.target} TO ${profile.rankProgress.next}`
+    : "MAXIMUM RANK";
+  starsText.textContent = `${profile.totalStars} / ${profile.maxStars}`;
+  wonText.textContent = `${profile.stats.completed} / ${profile.stats.played}`;
+  bestText.textContent = String(profile.stats.bestScore);
+}
+
+async function loadProfile() {
+  try {
+    profile = await callApi("/api/profile");
+    renderDossier(profile);
+    return true;
+  } catch (err) {
+    console.error("Dossier refresh failed:", err.message);
+    return false;
+  }
 }
 
 // ---------- overlay (briefing and result) ----------
@@ -340,6 +369,7 @@ function endMission(state) {
 // ---------- missions ----------
 async function startMission() {
   try {
+    loadProfile();
     const state = await callApi("/api/missions", {
       method: "POST",
       body: JSON.stringify({ level: 1 })

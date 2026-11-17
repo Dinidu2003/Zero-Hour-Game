@@ -37,7 +37,7 @@ test("a new player's profile: level 1 open, others locked, no stars", () => {
   const profile = getProfile(user.id, "profileuser");
   assert.equal(profile.rank, "Rookie");
   assert.equal(profile.totalStars, 0);
-  assert.equal(profile.levels.length, 3);
+  assert.equal(profile.levels.length, 6);
   assert.equal(profile.levels[0].unlocked, true);
   assert.equal(profile.levels[1].unlocked, false);
 });

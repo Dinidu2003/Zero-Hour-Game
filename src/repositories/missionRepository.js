@@ -7,8 +7,8 @@ const db = require("../db/database");
 
 const insert = db.prepare(`
   INSERT INTO missions
-    (id, user_id, level, status, started_at, limit_ms, penalty_ms, battery, defused, score, stars, weather)
-  VALUES (?, ?, ?, 'active', ?, ?, 0, ?, '[]', 0, 0, ?)
+    (id, user_id, level, status, started_at, limit_ms, penalty_ms, battery, defused, score, stars, weather, seed)
+  VALUES (?, ?, ?, 'active', ?, ?, 0, ?, '[]', 0, 0, ?, ?)
 `);
 const selectById = db.prepare("SELECT * FROM missions WHERE id = ?");
 const selectLatest = db.prepare(`
@@ -43,13 +43,14 @@ function toMission(row) {
     defused: JSON.parse(row.defused),
     score: row.score,
     stars: row.stars,
-    conditions: row.weather ? JSON.parse(row.weather) : null
+    conditions: row.weather ? JSON.parse(row.weather) : null,
+    seed: row.seed
   };
 }
 
-function create(userId, level, limitMs, battery, conditions) {
+function create(userId, level, limitMs, battery, conditions, seed) {
   const id = randomUUID();
-  insert.run(id, userId, level, Date.now(), limitMs, battery, JSON.stringify(conditions));
+  insert.run(id, userId, level, Date.now(), limitMs, battery, JSON.stringify(conditions), seed);
   return toMission(selectById.get(id));
 }
 

@@ -49,5 +49,8 @@ const missionColumns = db
 if (!missionColumns.includes("weather")) {
   db.exec("ALTER TABLE missions ADD COLUMN weather TEXT");
 }
+if (!missionColumns.includes("seed")) {
+  db.exec("ALTER TABLE missions ADD COLUMN seed INTEGER");
+}
 
 module.exports = db;

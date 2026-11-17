@@ -10,6 +10,7 @@ const profileService = require("../services/ProfileService");
 const router = express.Router();
 
 router.get("/profile", (req, res) => {
+  res.set("Cache-Control", "no-store");
   res.json(profileService.getProfile(req.session.userId, req.session.username));
 });
 

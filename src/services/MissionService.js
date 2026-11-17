@@ -6,10 +6,12 @@
  * Written with Claude assistance; reviewed by me.
  */
 
+const { randomInt } = require("crypto");
 const puzzleService = require("./PuzzleService");
 const missionScore = require("./MissionScore");
 const missionRepo = require("../repositories/missionRepository");
 const levels = require("../levels");
+const layout = require("../levels/layout");
 const defuseModules = require("../defuseModules");
 const config = require("../config");
 const weatherRules = require("./WeatherRules");
@@ -84,7 +86,6 @@ function levelStatus(userId) {
   return levels.list().map((level) => ({
     id: level.id,
     name: level.name,
-    city: level.city.name,
     bombs: level.bombs.length,
     timeLimitSec: level.timeLimitSec,
     stars: best[level.id] || 0,
@@ -109,7 +110,8 @@ function startMission(
     level.id,
     level.timeLimitSec * 1000,
     config.BATTERY_START,
-    conditions
+    conditions,
+    randomInt(1, 2147483647)
   );
 
   emit(EVENTS.MISSION_STARTED, {
@@ -130,8 +132,14 @@ function getCurrent(userId) {
   return mission ? refresh(mission) : null;
 }
 
+// The bombs of THIS mission, with their random positions.
+function bombsOf(mission) {
+  const level = levels.get(mission.level);
+  return mission.seed == null ? level.bombs : layout.placeBombs(level, mission.seed);
+}
+
 function findBomb(mission, bombId) {
-  return levels.get(mission.level).bombs.find((bomb) => bomb.id === bombId);
+  return bombsOf(mission).find((bomb) => bomb.id === bombId);
 }
 
 // Has this panel's own clock run out (plus the grace period)?
@@ -307,7 +315,7 @@ function toPublic(mission) {
       map: level.map,
       start: level.start
     },
-    bombs: level.bombs.map((bomb) => ({
+    bombs: bombsOf(mission).map((bomb) => ({
       id: bomb.id,
       x: bomb.x,
       y: bomb.y,
