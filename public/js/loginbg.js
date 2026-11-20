@@ -3,7 +3,6 @@
  * files): blueprint grid, radar sweep with blips, a big ticking countdown,
  * rising embers and hazard stripes. It only runs while the login screen
  * is showing. Display only: it never touches the game or the server.
- * Written with Claude assistance; reviewed by me.
  */
 
 (() => {

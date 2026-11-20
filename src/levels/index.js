@@ -3,7 +3,6 @@
  * The map is NOT secret (the browser needs it to draw the building).
  * Which wire is safe, and every answer, IS secret and never appears here.
  * ("city" is only a fallback label: the real city is picked per mission.)
- * Written with Claude assistance; reviewed by me.
  */
 
 const lobby = [

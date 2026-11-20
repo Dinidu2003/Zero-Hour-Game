@@ -4,7 +4,6 @@
  * "signal changed", "pressed E") through callbacks, and app.js decides
  * what those mean. Effects (shake, sparks, weather) only REACT to the
  * state the server sent; they decide nothing about the game.
- * Written with Claude assistance; reviewed by me.
  */
 
 const Game = (() => {
@@ -47,6 +46,7 @@ const Game = (() => {
   const sparks = [];
   const dust = [];
   const rain = [];
+  const snow = [];
   const keys = new Set();
   const handlers = {};
 
@@ -196,6 +196,16 @@ const Game = (() => {
         size: Math.random() * 1.6 + 0.6
       });
     }
+    snow.length = 0;
+    for (let i = 0; i < 90; i++) {
+      snow.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        speed: 35 + Math.random() * 45,
+        size: 1.2 + Math.random() * 2,
+        phase: Math.random() * 6.28
+      });
+    }
     rain.length = 0;
     for (let i = 0; i < 110; i++) {
       rain.push({
@@ -225,6 +235,13 @@ const Game = (() => {
   function stepEffects(dt) {
     shakeT = Math.max(0, shakeT - dt);
     flash = Math.max(0, flash - dt * 2.2);
+    if (flags.has("snow")) {
+      for (const f of snow) {
+        f.y += f.speed * dt;
+        f.x += Math.sin(clock * 1.5 + f.phase) * 18 * dt;
+        if (f.y > canvas.height) { f.y = -6; f.x = Math.random() * canvas.width; }
+      }
+    }
 
     for (const d of dust) {
       d.x += d.vx * dt;
@@ -384,6 +401,14 @@ const Game = (() => {
 
   // Weather you can see. All of it only reacts to the server's conditions.
   function drawWeather() {
+    if (flags.has("snow")) {
+      ctx.fillStyle = "rgba(255,255,255,.75)";
+      for (const f of snow) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     if (flags.has("cold")) {
       ctx.fillStyle = "rgba(120,180,255,.07)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -533,6 +558,7 @@ const Game = (() => {
     REVEAL = conditions.modifiers.revealRadius;
     DETECT = conditions.modifiers.detectRange;
     flags = new Set(conditions.effects.map((effect) => effect.id));
+    if (conditions.climate === "snowy") flags.add("snow");
   }
 
   function update(state) {

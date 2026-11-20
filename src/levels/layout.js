@@ -3,7 +3,6 @@
  * gives the same layout, so the layout can be saved as one number with the
  * mission and a page refresh can't re-roll it. Pure function: no database,
  * no clock. Bombs always sit on floor reachable from the start.
- * Written with Claude assistance; reviewed by me.
  */
 
 const MIN_FROM_START = 6; // path steps from the start pad

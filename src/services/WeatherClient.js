@@ -5,7 +5,6 @@
  * error type, and announces each call as an "api.call" event so the
  * Network Log shows both services.
  * Coordinates always come from our own level data, never from a player.
- * Written with Claude assistance; reviewed by me.
  */
 
 const config = require("../config");

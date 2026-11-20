@@ -1,5 +1,6 @@
 /*
  * Opens the SQLite database and creates the tables if needed.
+ * Written with Claude assistance; reviewed by me.
  */
 
 const Database = require("better-sqlite3");
@@ -38,19 +39,34 @@ db.exec(`
     stars INTEGER NOT NULL DEFAULT 0,
     finished_at INTEGER
   );
+
+  CREATE TABLE IF NOT EXISTS campaigns (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL,
+    stage INTEGER NOT NULL,
+    score INTEGER NOT NULL DEFAULT 0,
+    stars INTEGER NOT NULL DEFAULT 0,
+    started_at INTEGER NOT NULL,
+    finished_at INTEGER
+  );
 `);
 
-// Add columns introduced after the first version. Safe to run every start,
-// and no existing data is lost.
+// Add columns introduced after the first version. Safe to run on every
+// start, and no existing data is lost.
 const missionColumns = db
   .prepare("PRAGMA table_info(missions)")
   .all()
   .map((column) => column.name);
-if (!missionColumns.includes("weather")) {
-  db.exec("ALTER TABLE missions ADD COLUMN weather TEXT");
-}
-if (!missionColumns.includes("seed")) {
-  db.exec("ALTER TABLE missions ADD COLUMN seed INTEGER");
+for (const [name, type] of [
+  ["weather", "TEXT"],
+  ["seed", "INTEGER"],
+  ["campaign_id", "TEXT"],
+  ["stage", "INTEGER"]
+]) {
+  if (!missionColumns.includes(name)) {
+    db.exec(`ALTER TABLE missions ADD COLUMN ${name} ${type}`);
+  }
 }
 
 module.exports = db;

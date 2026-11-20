@@ -164,22 +164,8 @@ test("the weather is saved with the mission and survives a reload", () => {
   assert.equal(missionService.toPublic(reloaded).conditions.source, "live");
 });
 
-test("level 2 is locked until level 1 is completed", async () => {
-  const { player, mission } = newMission();
-  assert.equal(missionService.isUnlocked(player.id, 2), false);
-  assert.equal(missionService.startMission(player.id, 2), null);
-
-  await cut(mission, "A", 1);
-  await cut(mission, "B", 1);
-  assert.equal(missionService.isUnlocked(player.id, 2), true);
-  assert.ok(missionService.startMission(player.id, 2));
-});
-
 test("a bomb with two modules needs both before it is defused", async () => {
-  const { player, mission } = newMission();
-  await cut(mission, "A", 1);
-  await cut(mission, "B", 1); // level 1 done
-
+  const player = users.create(`bomber${nextUser++}`, "not-a-real-hash");
   const level2 = missionService.startMission(player.id, 2);
   const first = await cut(level2, "B", 1); // wire module
   assert.equal(first.stageCleared, true);

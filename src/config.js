@@ -32,6 +32,7 @@ module.exports = {
   // ZERO HOUR rules
   DEFUSE_TIME_SEC: 30,      // time to finish one defuse panel
   BATTERY_START: 100,
+  CAMPAIGN_RECHARGE: 30,    // battery restored between sectors (max 100)
   BATTERY_PENALTY: 20,      // a failed cut costs this much battery
   TIME_PENALTY_SEC: 10,     // ...and this many seconds off the countdown
   POINTS_PER_BOMB: 200,

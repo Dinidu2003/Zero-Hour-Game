@@ -1,7 +1,6 @@
 /*
  * Defuse module: KEYPAD. The code is fish + chests, so the player must
  * count both things. The answer is computed on the server.
- * Written with Claude assistance; reviewed by me.
  */
 
 const config = require("../config");

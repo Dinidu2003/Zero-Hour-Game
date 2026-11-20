@@ -1,5 +1,5 @@
 /*
- * Tests for rank progress and the profile summary.
+ * Tests for rank progress and the campaign profile.
  * Written with Claude assistance; reviewed by me.
  */
 
@@ -32,12 +32,10 @@ test("the top rank has no next rank and a full bar", () => {
   assert.equal(p.percent, 100);
 });
 
-test("a new player's profile: level 1 open, others locked, no stars", () => {
+test("a new player's profile has no campaigns yet", () => {
   const user = users.create("profileuser", "not-a-real-hash");
   const profile = getProfile(user.id, "profileuser");
   assert.equal(profile.rank, "Rookie");
-  assert.equal(profile.totalStars, 0);
-  assert.equal(profile.levels.length, 6);
-  assert.equal(profile.levels[0].unlocked, true);
-  assert.equal(profile.levels[1].unlocked, false);
+  assert.equal(profile.stats.played, 0);
+  assert.equal(profile.stats.bestStars, 0);
 });

@@ -1,7 +1,6 @@
 /*
  * Opens and closes the floating API log panel. The log itself is filled
  * by app.js (it polls /api/netlog); this file only shows or hides it.
- * Written with Claude assistance; reviewed by me.
  */
 
 (() => {

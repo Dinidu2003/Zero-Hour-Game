@@ -1,8 +1,9 @@
 /*
  * ZERO HOUR front end. The server owns every rule that matters (answers,
- * wires, battery, countdown, results). This file displays server state,
- * sends the player's actions and connects the canvas (game.js) to the
- * defuse panel.
+ * wires, battery, countdown, campaign progress, results). This file
+ * displays server state, sends the player's actions and connects the
+ * canvas (game.js) to the defuse panel.
+ * Written with Claude assistance; reviewed by me.
  */
 
 // ---------- elements ----------
@@ -27,12 +28,24 @@ const nearHint = $("nearHint");
 const interactBtn = $("interactBtn");
 const toast = $("toast");
 const led = $("led");
+const stagePips = $("stagePips");
+const stageText = $("stageText");
 const batteryText = $("batteryText");
 const batteryFill = $("batteryFill");
 const bombsText = $("bombsText");
 const scoreText = $("scoreText");
 const signalFill = $("signalFill");
 const signalText = $("signalText");
+const netlog = $("netlog");
+const netlogEmpty = $("netlogEmpty");
+
+const rankText = $("rankText");
+const rankBarFill = $("rankBarFill");
+const rankNext = $("rankNext");
+const starsText = $("starsText");
+const wonText = $("wonText");
+const bestText = $("bestText");
+
 const wxCity = $("wxCity");
 const wxTemp = $("wxTemp");
 const wxWind = $("wxWind");
@@ -40,14 +53,6 @@ const wxRain = $("wxRain");
 const wxLight = $("wxLight");
 const wxEffects = $("wxEffects");
 const wxSource = $("wxSource");
-const rankText = $("rankText");
-const rankBarFill = $("rankBarFill");
-const rankNext = $("rankNext");
-const starsText = $("starsText");
-const wonText = $("wonText");
-const bestText = $("bestText");
-const netlog = $("netlog");
-const netlogEmpty = $("netlogEmpty");
 
 const overlay = $("overlay");
 const overlayBox = $("overlayBox");
@@ -55,6 +60,7 @@ const overlayTag = $("overlayTag");
 const overlayTitle = $("overlayTitle");
 const overlayText = $("overlayText");
 const overlayStats = $("overlayStats");
+const overlayLevels = $("overlayLevels");
 const overlayButton = $("overlayButton");
 
 const panel = $("panel");
@@ -65,15 +71,19 @@ const panelHint = $("panelHint");
 const panelImage = $("panelImage");
 const panelLoading = $("panelLoading");
 const wiresBox = $("wires");
+const numberForm = $("numberForm");
+const numberInput = $("numberInput");
+const numberSubmit = $("numberSubmit");
 const panelMsg = $("panelMsg");
 const panelLeave = $("panelLeave");
 
 // ---------- state ----------
 let authMode = "login";
-let profile = null;
-let mission = null;       // the last state the server sent
+let mission = null;       // the last mission state the server sent
+let profile = null;       // the last profile the server sent
 let endsAt = null;        // performance.now() value when the countdown hits 0
-let syncing = false;      // true while we are asking the server about a timeout
+let syncing = false;      // true while we ask the server about a timeout
+let endedId = null;       // mission whose result screen was already shown
 let nearBomb = null;
 let panelBomb = null;     // the bomb whose panel is open
 let panelEndsAt = null;
@@ -131,7 +141,9 @@ function formatClock(ms) {
   return `${minutes}:${String(seconds).padStart(2, "0")}.${tenths}`;
 }
 
-// ---------- network log panel ----------
+const starString = (n) => "★".repeat(n) + "☆".repeat(3 - n);
+
+// ---------- network log panel (opened from the header) ----------
 let netlogLastId = 0;
 let netlogTimer = null;
 
@@ -174,15 +186,16 @@ function stopNetlog() {
   netlogTimer = null;
 }
 
-function renderDossier(profile) {
-  rankText.textContent = profile.rank;
-  rankBarFill.style.width = `${profile.rankProgress.percent}%`;
-  rankNext.textContent = profile.rankProgress.next
-    ? `${profile.rankProgress.completed} / ${profile.rankProgress.target} TO ${profile.rankProgress.next}`
+// ---------- dossier (rank and campaign statistics) ----------
+function renderDossier(data) {
+  rankText.textContent = data.rank;
+  rankBarFill.style.width = `${data.rankProgress.percent}%`;
+  rankNext.textContent = data.rankProgress.next
+    ? `NEXT: ${data.rankProgress.next.toUpperCase()} · ${data.rankProgress.completed} / ${data.rankProgress.target} CAMPAIGNS`
     : "MAXIMUM RANK";
-  starsText.textContent = `${profile.totalStars} / ${profile.maxStars}`;
-  wonText.textContent = `${profile.stats.completed} / ${profile.stats.played}`;
-  bestText.textContent = String(profile.stats.bestScore);
+  starsText.textContent = `${data.stats.bestStars} / 3`;
+  wonText.textContent = `${data.stats.completed} / ${data.stats.played}`;
+  bestText.textContent = data.stats.bestScore;
 }
 
 async function loadProfile() {
@@ -196,17 +209,13 @@ async function loadProfile() {
   }
 }
 
-// ---------- overlay (briefing and result) ----------
+// ---------- overlay (briefing, sector clear, results) ----------
 function showOverlay({ tag, title, text, stats = [], kind = "", button, onButton }) {
   overlayBox.className = `overlay-box ${kind}`;
   overlayTag.textContent = tag;
   overlayTitle.textContent = title;
   overlayText.textContent = text;
-  overlayButton.textContent = button;
-  overlayButton.onclick = () => {
-    overlay.hidden = true;
-    onButton();
-  };
+  overlayLevels.hidden = true; // the old level list is no longer used
 
   overlayStats.replaceChildren();
   overlayStats.hidden = stats.length === 0;
@@ -215,21 +224,33 @@ function showOverlay({ tag, title, text, stats = [], kind = "", button, onButton
     box.append(makeEl("div", "label", label), makeEl("div", "v", value));
     overlayStats.append(box);
   }
+
+  overlayButton.hidden = false;
+  overlayButton.textContent = button;
+  overlayButton.onclick = () => {
+    overlay.hidden = true;
+    onButton();
+  };
   overlay.hidden = false;
   overlayButton.focus();
 }
 
-function showBriefing(title = "MISSION BRIEFING", text) {
+function showBriefing(title = "OPERATION ZERO HOUR", text) {
   showOverlay({
     tag: "INCOMING TRANSMISSION",
     title,
     text:
       text ||
-      "Bombs are hidden inside the AquaCore building. Drive the robot with WASD, " +
-      "follow the detector beeps, press E at a bomb, scan it and cut the right wire. " +
-      "Defuse them all before the countdown ends.",
-    button: "START MISSION",
-    onButton: startMission
+      "AquaCore has planted bombs across four sectors, each in different weather. " +
+      "Drive the robot with WASD, follow the detector, press E at a bomb, scan it " +
+      "and solve its panel. Clear all four sectors to end the threat.",
+    stats: [
+      ["SECTORS", "4"],
+      ["BOMBS", "2 · 3 · 4 · 5"],
+      ["WEATHER", "LIVE"]
+    ],
+    button: "START CAMPAIGN",
+    onButton: startCampaign
   });
 }
 
@@ -245,7 +266,11 @@ function signalLabel(signal) {
 function renderWeather(conditions) {
   if (!conditions) return;
   const w = conditions.weather;
-  wxCity.textContent = conditions.city.toUpperCase();
+  const climate =
+    conditions.climate && conditions.climate !== "normal"
+      ? ` · ${conditions.climate.toUpperCase()}`
+      : "";
+  wxCity.textContent = conditions.city.toUpperCase() + climate;
   wxTemp.textContent = w ? `${w.temperature.toFixed(1)} °C` : "N/A";
   wxWind.textContent = w ? `${w.wind.toFixed(0)} km/h` : "N/A";
   wxRain.textContent = w ? `${w.precipitation.toFixed(1)} mm` : "N/A";
@@ -262,15 +287,35 @@ function renderWeather(conditions) {
   const sources = {
     live: "LIVE DATA FROM OPEN-METEO",
     cache: "RECENT DATA (CACHED)",
-    fallback: "WEATHER OFFLINE: NEUTRAL CONDITIONS"
+    fallback: "WEATHER OFFLINE: SECTOR CLIMATE ONLY"
   };
   wxSource.textContent = sources[conditions.source] || "";
   wxSource.className = `label wx-source ${conditions.source === "fallback" ? "fallback" : "live"}`;
 }
 
+// The four sector markers in the Campaign card.
+function renderCampaign(state) {
+  const c = state.campaign;
+  stagePips.replaceChildren();
+  if (!c) {
+    stageText.textContent = "-";
+    return;
+  }
+  for (const pip of c.pips) {
+    const el = makeEl("div", `pip ${pip.state}`);
+    el.append(makeEl("span", "pip-n", String(pip.stage)), makeEl("span", "", pip.label));
+    stagePips.append(el);
+  }
+  stageText.textContent = `CAMPAIGN SCORE ${c.score}`;
+}
+
 function renderHud(state) {
-  levelName.textContent = `LEVEL ${state.level.id}: ${state.level.name.toUpperCase()}`;
+  const c = state.campaign;
+  levelName.textContent = c
+    ? `SECTOR ${c.stage}/${c.totalStages}: ${state.level.name.toUpperCase()} · ${c.climateLabel}`
+    : `LEVEL ${state.level.id}: ${state.level.name.toUpperCase()}`;
   renderWeather(state.conditions);
+  renderCampaign(state);
   batteryText.textContent = `${state.battery}%`;
   batteryFill.style.width = `${state.battery}%`;
   batteryFill.style.background = state.battery <= 40 ? "var(--red)" : "var(--green)";
@@ -325,66 +370,119 @@ async function syncMission() {
   }
 }
 
-function endMission(state) {
+// A sector ended: show "sector clear", "campaign complete" or "failed".
+async function endMission(state) {
+  if (endedId === state.missionId) return; // already shown
+  endedId = state.missionId;
+
   closePanel();
   Game.setFrozen(true);
   led.classList.remove("urgent");
   led.textContent = "0:00.0";
 
-  if (state.status === "completed") {
+  const c = state.campaign;
+  const campaignOver = Boolean(c) && c.status !== "active";
+  const rankBefore = profile ? profile.rank : null;
+  if (campaignOver) await loadProfile(); // stats and rank may have changed
+  const rankUp =
+    campaignOver && rankBefore && profile && profile.rank !== rankBefore
+      ? ` RANK UP: ${profile.rank.toUpperCase()}!`
+      : "";
+
+  if (c && c.status === "completed") {
     Sound.play("win");
     showOverlay({
-      tag: "MISSION COMPLETE",
+      tag: "CAMPAIGN COMPLETE",
       title: "BUILDING SAFE",
       kind: "win",
-      text: "Every bomb is defused. Outstanding work, operator.",
+      text: `All ${c.totalStages} sectors are clear and every bomb is defused. Outstanding work, operator.${rankUp}`,
       stats: [
-        ["SCORE", String(state.score)],
-        ["STARS", "★".repeat(state.stars) + "☆".repeat(3 - state.stars)],
+        ["CAMPAIGN SCORE", String(c.score)],
+        ["RATING", starString(c.stars)],
+        ["SECTORS", `${c.totalStages} / ${c.totalStages}`]
+      ],
+      button: "PLAY AGAIN",
+      onButton: startCampaign
+    });
+  } else if (state.status === "completed") {
+    Sound.play("defused");
+    showOverlay({
+      tag: `SECTOR ${c ? c.stage : ""} CLEAR`,
+      title: "SECTOR SAFE",
+      kind: "win",
+      text: c && c.nextClimate
+        ? `Next sector: ${c.nextClimate}. The robot recharges before it deploys.`
+        : "Sector clear.",
+      stats: [
+        ["SECTOR SCORE", String(state.score)],
+        ["STARS", starString(state.stars)],
         ["BATTERY", `${state.battery}%`]
       ],
-      button: "NEW MISSION",
-      onButton: startMission
+      button: "NEXT SECTOR",
+      onButton: nextStage
     });
   } else {
     Sound.play("alarm");
     showOverlay({
-      tag: "MISSION FAILED",
+      tag: "CAMPAIGN FAILED",
       title: "DETONATION",
       kind: "fail",
       text:
         state.battery <= 0
-          ? "The robot's battery died before the job was done."
+          ? "The robot's battery died before the sector was clear."
           : "The countdown reached zero.",
       stats: [
+        ["SECTOR REACHED", `${c ? c.stage : 1} / ${c ? c.totalStages : 4}`],
         ["DEFUSED", `${state.defusedCount} / ${state.totalBombs}`],
         ["BATTERY", `${state.battery}%`]
       ],
-      button: "TRY AGAIN",
-      onButton: startMission
+      button: "RESTART CAMPAIGN",
+      onButton: startCampaign
     });
   }
 }
 
-// ---------- missions ----------
-async function startMission() {
+// ---------- campaign actions ----------
+function beginSectorUI(state) {
+  syncing = false;
+  lastUrgentSecond = null;
+  Game.setup(state);
+  handleState(state);
+}
+
+async function startCampaign() {
   try {
-    loadProfile();
-    const state = await callApi("/api/missions", {
-      method: "POST",
-      body: JSON.stringify({ level: 1 })
-    });
-    syncing = false;
-    lastUrgentSecond = null;
-    Game.setup(state);
-    handleState(state);
-    showToast("MISSION STARTED. FIND THE BOMBS.", "good");
+    const state = await callApi("/api/campaign/start", { method: "POST" });
+    beginSectorUI(state);
+    showToast(`SECTOR 1: ${state.campaign.climateLabel}. FIND THE BOMBS.`, "good");
   } catch (err) {
-    showBriefing("COULD NOT START", err.message);
+    showOverlay({
+      tag: "COULD NOT START",
+      title: "ERROR",
+      text: err.message,
+      button: "TRY AGAIN",
+      onButton: startCampaign
+    });
   }
 }
 
-// Called after login or page load: resume an active mission, or brief.
+async function nextStage() {
+  try {
+    const state = await callApi("/api/campaign/next", { method: "POST" });
+    beginSectorUI(state);
+    showToast(`SECTOR ${state.campaign.stage}: ${state.campaign.climateLabel}`, "good");
+  } catch (err) {
+    showOverlay({
+      tag: "COULD NOT CONTINUE",
+      title: "ERROR",
+      text: err.message,
+      button: "TRY AGAIN",
+      onButton: nextStage
+    });
+  }
+}
+
+// Called after login or page load: resume the campaign, or brief.
 async function enterGame(username) {
   authView.hidden = true;
   gameView.hidden = false;
@@ -392,13 +490,18 @@ async function enterGame(username) {
   userLabel.hidden = false;
   logoutButton.hidden = false;
   startNetlog();
+  loadProfile();
 
   try {
     const state = await callApi("/api/missions/current");
-    if (state.status === "active") {
+    const c = state.campaign;
+    const running = c && c.status === "active";
+    if (running && (state.status === "active" || state.status === "completed")) {
       Game.setup(state);
-      handleState(state);
-      showToast("MISSION RESUMED. THE ROBOT IS BACK AT THE START.");
+      handleState(state); // a cleared sector shows its "next sector" screen
+      if (state.status === "active") {
+        showToast("CAMPAIGN RESUMED. THE ROBOT IS BACK AT THE START.");
+      }
       return;
     }
   } catch (err) {
@@ -407,7 +510,6 @@ async function enterGame(username) {
       return;
     }
   }
-  // No active mission: show the map once (level 1 preview) and brief.
   showBriefing();
 }
 
@@ -444,6 +546,12 @@ async function openPanel(bomb) {
   }
 }
 
+function setPanelInputsEnabled(enabled) {
+  for (const button of wiresBox.querySelectorAll("button")) button.disabled = !enabled;
+  numberInput.disabled = !enabled;
+  numberSubmit.disabled = !enabled;
+}
+
 function showPanel(data) {
   panelBomb = { id: data.bombId };
   Game.setFrozen(true);
@@ -456,23 +564,31 @@ function showPanel(data) {
   panelMsg.className = "panel-msg";
   panelTimer.textContent = `${data.timeLimitSec}s`;
 
-  // Build the wire buttons from what the server says is available.
+  // Build the input the server says this module uses.
   wiresBox.replaceChildren();
-  for (const option of data.module.input.options) {
-    const button = makeEl("button", `wire wire-${option.color}`);
-    button.type = "button";
-    button.disabled = true; // enabled once the scan is visible
-    button.append(makeEl("span", "", option.color.toUpperCase()));
-    button.addEventListener("click", () => submitWire(option.index));
-    wiresBox.append(button);
+  const isWires = data.module.input.type === "wires";
+  wiresBox.hidden = !isWires;
+  numberForm.hidden = isWires;
+  numberInput.value = "";
+
+  if (isWires) {
+    for (const option of data.module.input.options) {
+      const button = makeEl("button", `wire wire-${option.color}`);
+      button.type = "button";
+      button.append(makeEl("span", "", option.color.toUpperCase()));
+      button.addEventListener("click", () => submitAnswer(option.index));
+      wiresBox.append(button);
+    }
   }
+  setPanelInputsEnabled(false); // enabled once the scan is visible
 
   // The server starts the scan clock when the image is first served.
   panelImage.hidden = true;
   panelLoading.textContent = "SCANNING...";
   panelImage.onload = () => {
     panelImage.hidden = false;
-    for (const button of wiresBox.querySelectorAll("button")) button.disabled = false;
+    setPanelInputsEnabled(true);
+    if (!isWires) numberInput.focus();
     // Re-opened panel: the server tells us how much time is really left.
     const remaining = data.remainingMs !== null ? data.remainingMs : data.timeLimitSec * 1000;
     startPanelTimer(remaining);
@@ -504,11 +620,11 @@ function startPanelTimer(remainingMs) {
     if (left === 0) {
       clearInterval(panelTimerId);
       panelTimerId = null;
-      for (const button of wiresBox.querySelectorAll("button")) button.disabled = true;
+      setPanelInputsEnabled(false);
       panelMsg.textContent = "TIME'S UP. THE BOMB IS REACTING...";
       panelMsg.className = "panel-msg error";
       // After the server's grace period, any answer counts as a timeout.
-      panelAutoId = setTimeout(() => submitWire(0), 1300);
+      panelAutoId = setTimeout(() => submitAnswer(0), 1300);
     }
   }, 100);
 }
@@ -523,18 +639,19 @@ function closePanel() {
   if (mission && mission.status === "active") Game.setFrozen(false);
 }
 
-async function submitWire(index) {
+// One function for every module: a wire index or a typed number.
+async function submitAnswer(value) {
   if (!panelBomb || panelBusy) return;
   panelBusy = true;
   const bomb = panelBomb;
   stopPanelTimer();
-  for (const button of wiresBox.querySelectorAll("button")) button.disabled = true;
+  setPanelInputsEnabled(false);
   Sound.play("cut");
 
   try {
     const data = await callApi(`/api/missions/current/bombs/${bomb.id}/defuse`, {
       method: "POST",
-      body: JSON.stringify({ answer: index })
+      body: JSON.stringify({ answer: value })
     });
     closePanel();
     handleState(data);
@@ -567,7 +684,11 @@ async function submitWire(index) {
   }
 }
 
-// EVENTS: leaving the panel.
+// EVENTS: typed code, and leaving the panel.
+numberForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitAnswer(Number(numberInput.value));
+});
 panelLeave.addEventListener("click", closePanel);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !panel.hidden) closePanel();
@@ -579,7 +700,9 @@ function showAuth() {
   stopPanelTimer();
   Game.stop();
   mission = null;
+  profile = null;
   endsAt = null;
+  endedId = null;
   panel.hidden = true;
   overlay.hidden = true;
   authView.hidden = false;

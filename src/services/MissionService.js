@@ -3,7 +3,6 @@
  * Uses PuzzleService for puzzles and announces results through the event
  * bus. Knows nothing about HTTP. Never checks a module's NAME: it only
  * uses the module's shape, so adding modules needs no change here.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { randomInt } = require("crypto");
@@ -70,49 +69,29 @@ function refresh(mission) {
   return mission;
 }
 
-// Level 1 is always open. Level N opens once level N-1 has been completed
-// at least once. Checked on the server, so editing the page can't unlock
-// a level. Uses best stars per level, so a failed replay can't re-lock it.
-function isUnlocked(userId, levelId) {
-  if (!levels.get(levelId)) return false;
-  if (levelId === 1) return true;
-  const best = missionRepo.bestStarsByLevel(userId);
-  return (best[levelId - 1] || 0) > 0;
-}
-
-// Every level with the player's best stars and whether it is open.
-function levelStatus(userId) {
-  const best = missionRepo.bestStarsByLevel(userId);
-  return levels.list().map((level) => ({
-    id: level.id,
-    name: level.name,
-    bombs: level.bombs.length,
-    timeLimitSec: level.timeLimitSec,
-    stars: best[level.id] || 0,
-    unlocked: isUnlocked(userId, level.id)
-  }));
-}
-
-// Returns null for an unknown or locked level. "conditions" are the
-// weather for the level's city (the route fetches them first); they are
-// saved with the mission so a refresh can't re-roll the weather.
+// Starts one sector of a campaign. No unlock check: the campaign decides
+// the order. "conditions" are the weather for the sector (fetched first);
+// they are saved with the mission so a refresh can't re-roll them.
 function startMission(
   userId,
   levelId,
-  conditions = weatherRules.neutralConditions()
+  conditions = weatherRules.neutralConditions(),
+  options = {}
 ) {
-  if (!isUnlocked(userId, levelId)) return null;
   const level = levels.get(levelId);
+  if (!level) return null;
 
   missionRepo.abandonActiveForUser(userId); // one active mission at a time
-  const mission = missionRepo.create(
+  const mission = missionRepo.create({
     userId,
-    level.id,
-    level.timeLimitSec * 1000,
-    config.BATTERY_START,
+    level: level.id,
+    limitMs: level.timeLimitSec * 1000,
+    battery: options.battery ?? config.BATTERY_START,
     conditions,
-    randomInt(1, 2147483647)
-  );
+    seed: randomInt(1, 2147483647),
+    campaignId: options.campaignId ?? null,
+    stage: options.stage ?? 1
+  });
 
   emit(EVENTS.MISSION_STARTED, {
     missionId: mission.id,
@@ -335,8 +314,6 @@ function toPublic(mission) {
 
 module.exports = {
   startMission,
-  isUnlocked,
-  levelStatus,
   getCurrent,
   refresh,
   openBomb,

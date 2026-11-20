@@ -1,6 +1,5 @@
 /*
  * Assembles the Express application. Contains no game logic.
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");
@@ -13,6 +12,7 @@ const authRoutes = require("./routes/authRoutes");
 const puzzleRoutes = require("./routes/puzzleRoutes");
 const netlogRoutes = require("./routes/netlogRoutes");
 const missionRoutes = require("./routes/missionRoutes");
+const campaignRoutes = require("./routes/campaignRoutes");
 const profileRoutes = require("./routes/profileRoutes");
 const requireLogin = require("./middleware/requireLogin");
 const {
@@ -80,6 +80,7 @@ function createApp() {
   app.use("/api", puzzleRoutes);
   app.use("/api", netlogRoutes);
   app.use("/api", missionRoutes);
+  app.use("/api", campaignRoutes);
   app.use("/api", profileRoutes);
 
   return app;

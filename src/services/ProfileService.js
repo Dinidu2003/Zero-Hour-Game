@@ -1,11 +1,10 @@
 /*
- * Builds a player's profile: rank, rank progress, statistics, stars and
- * levels. Rank rules live here (and in config), not in SQL or the browser.
+ * Builds a player's profile from their finished campaigns: rank, rank
+ * progress and statistics. Rank rules live here (and in config).
  * Written with Claude assistance; reviewed by me.
  */
 
-const missionRepo = require("../repositories/missionRepository");
-const missionService = require("./MissionService");
+const campaignRepo = require("../repositories/campaignRepository");
 const config = require("../config");
 
 function rankFor(completed) {
@@ -38,16 +37,12 @@ function rankProgress(completed) {
 }
 
 function getProfile(userId, username) {
-  const stats = missionRepo.getSummary(userId);
-  const levels = missionService.levelStatus(userId);
+  const stats = campaignRepo.getSummary(userId);
   return {
     username,
     rank: rankFor(stats.completed),
     rankProgress: rankProgress(stats.completed),
-    stats,
-    totalStars: levels.reduce((sum, level) => sum + level.stars, 0),
-    maxStars: levels.length * 3,
-    levels
+    stats
   };
 }
 
