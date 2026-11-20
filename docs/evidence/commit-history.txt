@@ -1,0 +1,8 @@
+3dcbc8b Campaign: four sectors with climates, real ending, battery carry-over, campaign dossier
+6452eb0 Random bomb layout per mission (seeded, saved with the mission)
+f017ade UI polish: fit-to-window layout, animated login scene, redrawn map and effects, API log moved to header panel
+c48353a Second API: Open-Meteo weather with cache, fallback, rules, field conditions card; weather saved per mission
+d878a44 ZERO HOUR game screen: canvas map, robot, detector, countdown, defuse panel, sounds
+791c78e ZERO HOUR server: levels, wire module, MissionService, missions routes, scoring, tests
+c4b34d5 Accounts: bcrypt, sessions, lockout, rate limiting, helmet; remove debug routes
+3356645 ZERO HOUR project skeleton: Express server, config, folders
