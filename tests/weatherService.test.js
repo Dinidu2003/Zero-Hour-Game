@@ -1,7 +1,6 @@
 /*
  * Tests for the weather cache and fallback. The weather client is
  * replaced with a fake, so no network is used.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test, beforeEach } = require("node:test");

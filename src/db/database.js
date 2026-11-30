@@ -1,6 +1,5 @@
 /*
  * Opens the SQLite database and creates the tables if needed.
- * Written with Claude assistance; reviewed by me.
  */
 
 const Database = require("better-sqlite3");

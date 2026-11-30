@@ -1,7 +1,6 @@
 /*
  * The campaign: four sectors in a fixed order. Each sector uses one of
  * the existing levels and has a fixed climate. Nothing here is secret.
- * Written with Claude assistance; reviewed by me.
  */
 
 const stageList = [

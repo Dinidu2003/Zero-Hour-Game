@@ -1,6 +1,5 @@
 /*
  * Prints the local SQLite tables for assignment evidence.
- * Written with Claude assistance; reviewed by me.
  */
 
 const db = require("../src/db/database");

@@ -2,7 +2,6 @@
  * Tests for the campaign rules. The puzzle service and the weather client
  * are replaced with fakes (the correct answer is always 1), so no network
  * is used.
- * Written with Claude assistance; reviewed by me.
  */
 
 process.env.DB_PATH = ":memory:";

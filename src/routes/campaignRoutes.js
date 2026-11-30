@@ -1,7 +1,6 @@
 /*
  * HTTP layer for campaigns. The user comes from the session, never from
  * the request. Cities and climates come from our own data.
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");

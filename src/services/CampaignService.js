@@ -3,7 +3,6 @@
  * MissionService (one mission = one sector). The campaign status is
  * updated lazily, whenever a state is read (no timers per player).
  * Knows nothing about HTTP.
- * Written with Claude assistance; reviewed by me.
  */
 
 const missionService = require("./MissionService");

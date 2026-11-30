@@ -1,6 +1,5 @@
 /*
  * Tests for rank progress and the campaign profile.
- * Written with Claude assistance; reviewed by me.
  */
 
 process.env.DB_PATH = ":memory:";

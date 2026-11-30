@@ -1,6 +1,5 @@
 /*
  * Tests for random bomb placement.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");

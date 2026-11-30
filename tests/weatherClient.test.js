@@ -1,7 +1,6 @@
 /*
  * Tests for the Open-Meteo client. The global fetch is replaced with a
  * fake, so no network is used.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");

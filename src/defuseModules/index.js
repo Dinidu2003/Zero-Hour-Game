@@ -1,6 +1,5 @@
 /*
  * Registry of defuse modules. To add a module: create a file, register it
- * here. Nothing else needs to change.
  */
 
 const wire = require("./wire");

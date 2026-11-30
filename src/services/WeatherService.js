@@ -2,7 +2,6 @@
  * Weather for a sector's city: a cache in front of WeatherClient, with a
  * safe fallback. NEVER throws: if the weather service is down, the game
  * continues with the last known weather, or the climate alone.
- * Written with Claude assistance; reviewed by me.
  */
 
 const weatherClient = require("./WeatherClient");

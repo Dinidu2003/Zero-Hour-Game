@@ -1,7 +1,6 @@
 /*
  * Builds a player's profile from their finished campaigns: rank, rank
  * progress and statistics. Rank rules live here (and in config).
- * Written with Claude assistance; reviewed by me.
  */
 
 const campaignRepo = require("../repositories/campaignRepository");

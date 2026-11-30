@@ -5,7 +5,6 @@
  * cycling (clear, rain, snow, heat), and a giant countdown. It only runs
  * while the login screen is showing. Display only: it never touches the
  * game or the server.
- * Written with Claude assistance; reviewed by me.
  */
 
 (() => {

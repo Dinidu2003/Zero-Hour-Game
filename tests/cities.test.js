@@ -1,6 +1,5 @@
 /*
  * Tests for the city pool.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");

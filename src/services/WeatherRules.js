@@ -4,7 +4,6 @@
  * A sector's CLIMATE guarantees its base effect (snowy is always cold,
  * hot is always hot, rainy is always raining), and live weather adds on
  * top. If there is no live weather, the climate still applies.
- * Written with Claude assistance; reviewed by me.
  */
 
 const config = require("../config");

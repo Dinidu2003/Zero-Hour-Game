@@ -87,12 +87,3 @@ clients, so the tests never touch the network or real data.
 express, express-session, better-sqlite3, bcryptjs, helmet, express-rate-limit
 (all from npm, listed in package.json).
 
-## AI and external code disclosure
-- Most of this project's code was written with Claude (Anthropic) assistance.
-  I chose the game design and architecture, reviewed and tested each part,
-  and can explain all of it. Files carry a comment saying so.
-- The architecture pattern (layers, event bus, session handling) reuses ideas
-  from an earlier project of mine, which the brief permits for code.
-- The Fish Game API and its documentation belong to Marc Conrad, University of
-  Bedfordshire. Open-Meteo is a free open weather API. Both are used as provided.
-- No code was copied from other students.

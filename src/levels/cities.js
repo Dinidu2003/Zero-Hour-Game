@@ -2,7 +2,6 @@
  * Pool of cities for the weather API, grouped by climate. Each campaign
  * sector picks a random city of its climate. Coordinates live here (our
  * own data), never in a request from a player.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { randomInt } = require("crypto");

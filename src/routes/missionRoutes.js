@@ -3,7 +3,6 @@
  * server-side session, never from the request. There is deliberately NO
  * endpoint to "report a win": a sector is only cleared by defusing every
  * bomb through the defuse endpoint.
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");

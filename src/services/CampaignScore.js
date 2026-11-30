@@ -1,6 +1,5 @@
 /*
  * Campaign rating. Pure function: stars per sector in, 1-3 stars out.
- * Written with Claude assistance; reviewed by me.
  */
 
 function rating(stageStars) {

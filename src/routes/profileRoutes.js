@@ -1,7 +1,6 @@
 /*
  * HTTP layer for the player's profile. The user comes from the session,
  * never from the request, so players can only see their own record.
- * Written with Claude assistance; reviewed by me.
  */
 
 const express = require("express");

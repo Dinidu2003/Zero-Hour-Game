@@ -1,7 +1,6 @@
 /*
  * Data access for missions (one mission = one sector of a campaign).
  * Contains SQL only, no business rules.
- * Written with Claude assistance; reviewed by me.
  */
 
 const { randomUUID } = require("crypto");

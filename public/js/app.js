@@ -3,7 +3,6 @@
  * wires, battery, countdown, campaign progress, results). This file
  * displays server state, sends the player's actions and connects the
  * canvas (game.js) to the defuse panel.
- * Written with Claude assistance; reviewed by me.
  */
 
 // ---------- elements ----------

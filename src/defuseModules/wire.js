@@ -3,7 +3,6 @@
  * applies the manual's rule, and cuts a wire. The rule is applied on the
  * SERVER: the browser only submits a wire number, so it never learns which
  * wire is safe. Same shape as a puzzle type, so PuzzleService uses it
- * unchanged.
  */
 
 const config = require("../config");

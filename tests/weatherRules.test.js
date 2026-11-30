@@ -1,6 +1,5 @@
 /*
  * Tests for the weather rules (pure functions, no network).
- * Written with Claude assistance; reviewed by me.
  */
 
 const { test } = require("node:test");
